@@ -78,3 +78,5 @@ Unified 1-click installation and removal for the **FLY-LLL Plus** external buffe
 - **Custom Rules Manager (`⚙`):** Add, edit, or delete custom text/regex rules in `localStorage` with two clear per-rule checkboxes:
   - **`⚡` (Active):** Enables/disables the rule in the background.
   - **`📌` (Pin to Bar):** Pins/unpins the rule as a quick-toggle button directly on the console toolbar.
+
+<img width="604" height="495" alt="grafik" src="https://github.com/user-attachments/assets/96fa7eb8-24b9-415d-bc84-61c3acb5529b" />
