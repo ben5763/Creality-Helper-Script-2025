@@ -10,7 +10,7 @@ function install_vm_frag_guard() {
 #!/bin/sh
 case "$1" in
   start)
-    [ -w /proc/sys/vm/min_free_kbytes ] && echo 12288 > /proc/sys/vm/min_free_kbytes
+    [ -w /proc/sys/vm/min_free_kbytes ] && echo 8192 > /proc/sys/vm/min_free_kbytes
     [ -w /proc/sys/vm/vfs_cache_pressure ] && echo 200 > /proc/sys/vm/vfs_cache_pressure
     ;;
 esac
