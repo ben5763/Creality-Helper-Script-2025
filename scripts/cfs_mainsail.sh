@@ -173,7 +173,8 @@ remove_cfs_integration() {
     if [ -f "${MAINSAIL_FOLDER}/index.html" ]; then
       sed -i '/<!-- K1C_CFS_INJECT_START -->/,/<!-- K1C_CFS_INJECT_END -->/d' "${MAINSAIL_FOLDER}/index.html"
     fi
-    rm -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" "${MAINSAIL_FOLDER}/k1c-cfs-map.js" "${MAINSAIL_FOLDER}/k1c-cfs-i18n.js"
+    rm -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" "${MAINSAIL_FOLDER}/k1c-cfs-map.js"
+    [ ! -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] && rm -f "${MAINSAIL_FOLDER}/k1c-cfs-i18n.js"
     rm -f "${HS_CONFIG_FOLDER}/.cfs_addon_mainsail"
     echo -e "Info: Removed CFS-C Addon from Mainsail."
   fi
@@ -182,7 +183,8 @@ remove_cfs_integration() {
     if [ -f "${FLUIDD_FOLDER}/index.html" ]; then
       sed -i '/<!-- K1C_CFS_INJECT_START -->/,/<!-- K1C_CFS_INJECT_END -->/d' "${FLUIDD_FOLDER}/index.html"
     fi
-    rm -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" "${FLUIDD_FOLDER}/k1c-cfs-map.js" "${FLUIDD_FOLDER}/k1c-cfs-i18n.js"
+    rm -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" "${FLUIDD_FOLDER}/k1c-cfs-map.js"
+    [ ! -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ] && rm -f "${FLUIDD_FOLDER}/k1c-cfs-i18n.js"
     rm -f "${HS_CONFIG_FOLDER}/.cfs_addon_fluidd"
     echo -e "Info: Removed CFS-C Addon from Fluidd."
   fi
