@@ -33,14 +33,15 @@ To uninstall, run **`2) Remove Menu` -> `20) Remove CFS-C Material Database Edit
 - **Two-Way OrcaSlicer Sync (`Drag & Drop` & `Import / Export ▾`):**
   - **Drag & Drop (OrcaSlicer → K1C):** Drag individual `.json` files or an entire OrcaSlicer `user` / `filament` folder directly onto the editor page (or the dashed drop bar below the search bar). Opens an interactive preview dialog showing **`NEW`** / **`UPDATE`** badges, temperatures, and automatic filtering against your active CFS-C material permissions.
   - **Import OrcaSlicer File(s) (.json)... / Import Whole OrcaSlicer Folder...:** File and folder picker alternatives inside `Import / Export ▾` opening the same preview & selection modal.
-  - **Export Profiles to OrcaSlicer (.zip)... (K1C → OrcaSlicer):** Select custom (or stock) K1C profiles and download `OrcaSlicer_K1C_Filaments.zip` containing valid OrcaSlicer filament `.json` files (including `filament_id`). Import directly in OrcaSlicer via **`File -> Import -> Import Configs...`**.
+  - **Export Profiles to OrcaSlicer (.json)... (K1C → OrcaSlicer):** Select custom (or stock) K1C profiles and download individual OrcaSlicer-ready `.json` filament files (including `filament_settings_id`, `Creality Generic <TYPE>` inheritance, `compatible_printers`, and `filament_id`). Import in OrcaSlicer via **`File -> Import -> Import Configs...`**.
+  - **Download Windows Exporter (.bat) (`Get_Orca_Filaments.bat`):** Downloads a pre-configured Windows exporter localized across all **21 languages** (automatically matching your active Mainsail/Fluidd/Editor language or Windows locale). Prompts `[y/N]` whether to also export all permitted Creality stock profiles as a `1:1` printer set, writes `.json` files straight into your configured **`OrcaSlicer Custom Path`** (`%APPDATA%\OrcaSlicer\user` → active `user/<id>/filament` directory), or opens a native Windows folder picker and creates a `K1C_CFS_Filaments` subfolder when left empty.
   - **Download Full Database Backup (.json):** Downloads the complete active `material_database.json` to your computer.
 - **Editor Settings (`⚙ Settings`):**
   - **CFS-C Material & Profile Permissions:** Three granular safety switches (all disabled by default to protect the CFS-C feeder):
     - **Abrasive CF/GF filaments** (`-CF`, `-GF`)
     - **Glow-in-the-dark filaments** (`PLA Glow`, etc.)
     - **Soft / flexible filaments** (`TPU 85A`, `TPE`, etc.)
-  - **OrcaSlicer Custom Path (optional):** Optional path hint with one-click **`Copy`** button (defaults to `%APPDATA%\OrcaSlicer\user`).
+  - **OrcaSlicer Custom Path (optional — `Default Path` button):** Target directory for **`Get_Orca_Filaments.bat`**. Click **`Default Path`** to insert `%APPDATA%\OrcaSlicer\user` (automatically resolves to your active `user/<id>/filament` folder), enter a custom directory (creates a `K1C_CFS_Filaments` subfolder), or leave blank to choose a folder interactively via Windows Explorer.
   - **Allow editing stock profiles (Creality / Generic):** Disabled by default to protect factory entries; enable if you intentionally want to modify stock entries directly.
   - **Restore Factory Original (.bak):** Reverts the database back to the untouched factory backup created before your first edit.
 
