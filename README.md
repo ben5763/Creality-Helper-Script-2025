@@ -4,7 +4,7 @@ This repository provides custom enhancements, multi-material integration, calibr
 
 Additional support for **K1 2025 CFS-C** by [@hmsGhostship](https://github.com) and standard **`K1_2025`** (non-CFS) by [@C0DEbrained](https://github.com).
 
-> **⚠️ Firmware Compatibility Note:** Tested on **Creality Firmware `1.1.0.27`**. Always create an **OTA-Safe State Backup** (Backup & Restore Menu → Option `5` or macro `BACKUP_OTA_STATE`, ideally with a USB drive attached) before installing firmware updates.
+> **⚠️ Firmware & Hardware Compatibility Note:** Verified on **Creality K1C (2025 Series / `C13` board)** with **Creality Firmware `1.1.0.27`** (`S12` CFS-C models such as `K1C_CFS-C`, `K1 SE_CFS-C`, and `K1 Max_CFS-C` share the `X2000E` firmware base, but are currently untested). Always create an **OTA-Safe State Backup** (Backup & Restore Menu → Option `5` or macro `BACKUP_OTA_STATE`, ideally with a USB drive attached) before installing firmware updates.
 
 ---
 
