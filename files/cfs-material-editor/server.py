@@ -1007,6 +1007,49 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if p == "/api/export_orca_json":
+            import re
+            from urllib.parse import parse_qs
+            q = parse_qs(urlparse(self.path).query)
+            sel = set((q.get("ids", [""])[0]).split(",")) if q.get("ids", [""])[0] else None
+            data = load_db()
+            files_out = []
+            for it in data.get("result", {}).get("list", []):
+                b, kv = it.get("base", {}), it.get("kvParam", {})
+                pid = str(b.get("id", ""))
+                if sel is not None and pid not in sel:
+                    continue
+                if sel is None and not _is_custom_id(pid):
+                    continue
+                brand = str(b.get("brand") or kv.get("filament_vendor") or "Generic").strip()
+                name = str(b.get("name") or "PLA").strip()
+                mtype = str(b.get("type") or kv.get("filament_type") or "PLA").strip()
+                base_t = mtype.split("-")[0].split(" ")[0].upper() if mtype else "PLA"
+                if base_t not in ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PVA", "BVOH", "HIPS", "PP", "PET"):
+                    base_t = "PLA"
+                inh_t = base_t if base_t in ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PVA", "HIPS") else "PLA"
+                noz = str(kv.get("nozzle_temperature") or "220")
+                ini = str(kv.get("nozzle_temperature_initial_layer") or noz)
+                bed = str(kv.get("textured_plate_temp") or kv.get("hot_plate_temp") or "60")
+                mvol = str(kv.get("filament_max_volumetric_speed") or "15")
+                dens = str(b.get("density") or "1.24")
+                disp = name if name.lower().startswith(brand.lower() + " ") else f"{brand} {name}".strip()
+                orca_json = {
+                    "type": "filament", "name": disp, "filament_settings_id": [disp],
+                    "from": "User", "instantiation": "true",
+                    "inherits": f"Creality Generic {inh_t}", "filament_id": pid,
+                    "compatible_printers": [],
+                    "filament_type": [base_t], "filament_vendor": [brand],
+                    "nozzle_temperature": [noz], "nozzle_temperature_initial_layer": [ini],
+                    "textured_plate_temp": [bed], "textured_plate_temp_initial_layer": [bed],
+                    "hot_plate_temp": [bed], "hot_plate_temp_initial_layer": [bed],
+                    "filament_max_volumetric_speed": [mvol], "filament_density": [dens],
+                    "version": "2.2.0.0"
+                }
+                safe_fn = re.sub(r'[\\/:*?"<>|]+', "_", f"{disp} ({pid}).json")
+                files_out.append({"filename": safe_fn, "content": json.dumps(orca_json, indent=2, ensure_ascii=False)})
+            self._send_json(200, {"ok": True, "files": files_out})
+            return
         if p == "/api/export_orca":
             import io, re, zipfile
             from urllib.parse import parse_qs

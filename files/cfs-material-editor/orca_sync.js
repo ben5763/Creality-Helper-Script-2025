@@ -48,10 +48,32 @@ function renderOrcaExportList(){
   list.innerHTML = rows.map(it => `<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111827;padding:7px 10px;border-radius:6px;border:1px solid #374151;cursor:pointer"><span style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="orcaExpCb" value="${it.id}" ${it.custom?'checked':''}> <code>${it.id}</code> <b>${it.brand}</b> ${it.name} <span style="color:#9ca3af;font-size:12px">(${it.type} &middot; ${it.nozzle}&deg;C / ${it.bed}&deg;C)</span></span><span style="font-size:11px;color:${it.custom?'#4ade80':'#9ca3af'}">${it.custom?'Custom':'Stock'}</span></label>`).join('');
 }
 function toggleOrcaExpAll(v){ document.querySelectorAll('.orcaExpCb').forEach(cb => cb.checked = v); }
-function confirmOrcaExport(){
+async function confirmOrcaExport(){
   const ids = Array.from(document.querySelectorAll('.orcaExpCb:checked')).map(cb => cb.value);
   if(!ids.length) return alert('Please select at least one profile.');
-  document.getElementById('orcaExpModal').classList.remove('open'); window.location.href = 'api/export_orca?ids=' + encodeURIComponent(ids.join(','));
+  if(window.showDirectoryPicker){
+    try{
+      const rootDir = await window.showDirectoryPicker({ id: 'orca-export-dir', mode: 'readwrite' });
+      const res = await (await fetch('api/export_orca_json?ids=' + encodeURIComponent(ids.join(',')))).json();
+      if(!res.ok) return alert(res.error || 'Export failed');
+      const subDir = await rootDir.getDirectoryHandle('K1C_CFS_Filaments', { create: true });
+      for(const f of (res.files || [])){
+        const fh = await subDir.getFileHandle(f.filename, { create: true });
+        const wr = await fh.createWritable();
+        await wr.write(f.content);
+        await wr.close();
+      }
+      document.getElementById('orcaExpModal').classList.remove('open');
+      msg(`Exported ${(res.files||[]).length} profile(s) into "${rootDir.name}/K1C_CFS_Filaments"`);
+      return;
+    }catch(e){
+      if(e && e.name === 'AbortError') return;
+      alert('Folder export error: ' + e.message);
+      return;
+    }
+  }
+  document.getElementById('orcaExpModal').classList.remove('open');
+  window.location.href = 'api/export_orca?ids=' + encodeURIComponent(ids.join(','));
 }
 async function _walkDirHandle(dirHandle, out){
   for await (const [, entry] of dirHandle.entries()){
