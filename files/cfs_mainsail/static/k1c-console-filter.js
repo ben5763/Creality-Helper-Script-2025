@@ -3,8 +3,8 @@
   window.__k1cConsoleFilterLoaded = true;
   var KEY = "k1c_console_filters_v1";
   var DEF = [
-    { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, builtin: true },
-    { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, builtin: true }
+    { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, pinned: true, builtin: true },
+    { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true }
   ];
   function load() {
     try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(r) && r.length) return r; } catch (e) {}
@@ -52,7 +52,7 @@
     function draw() {
       var list = st.rules.map(function (r, i) {
         return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.05);border-radius:6px;margin-bottom:6px;">' +
-          '<input type="checkbox" data-i="' + i + '" class="k1c-cf-c" ' + (r.enabled ? "checked" : "") + '>' +
+          '<input type="checkbox" title="Aktiv" data-i="' + i + '" class="k1c-cf-c" ' + (r.enabled ? "checked" : "") + '>' + '<label title="Button in Leiste anzeigen" style="font-size:11px;cursor:pointer;display:flex;align-items:center;gap:2px;"><input type="checkbox" data-p="' + i + '" class="k1c-cf-pin" ' + (r.pinned !== false ? "checked" : "") + '>📌</label>' +
           '<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:13px;">' + r.name + '</div><div style="font-size:11px;opacity:.7;font-family:monospace;">' + r.pattern + '</div></div>' +
           (r.builtin ? "" : '<button type="button" data-d="' + i + '" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:5px;padding:3px 8px;cursor:pointer;">✕</button>') + '</div>';
       }).join("");
@@ -65,7 +65,7 @@
       card.querySelector("#k1c-cf-a").onclick = function () {
         var nm = (card.querySelector("#k1c-cf-n").value || "").trim(), pt = (card.querySelector("#k1c-cf-p").value || "").trim();
         if (!pt) return;
-        st.rules.push({ id: "u_" + Date.now(), name: nm || pt.slice(0, 16), pattern: pt, enabled: true, builtin: false });
+        st.rules.push({ id: "u_" + Date.now(), name: nm || pt.slice(0, 16), pattern: pt, enabled: true, pinned: false, builtin: false });
         save(st.rules); draw(); apply();
       };
       card.querySelectorAll(".k1c-cf-c").forEach(function (el) { el.onchange = function () { st.rules[+el.dataset.i].enabled = el.checked; save(st.rules); apply(); }; });
@@ -82,7 +82,7 @@
     inp.placeholder = de ? "🔍 Konsole filtern..." : "🔍 Filter console...";
     inp.style.cssText = "flex:1 1 140px;min-width:110px;background:rgba(0,0,0,.35);color:inherit;border:1px solid rgba(255,255,255,.18);border-radius:6px;padding:4px 8px;font-size:12px;";
     inp.oninput = function () { st.search = inp.value; apply(); }; b.appendChild(inp);
-    st.rules.forEach(function (r) {
+    st.rules.filter(function (r) { return r.pinned !== false; }).forEach(function (r) {
       var btn = document.createElement("button"); btn.type = "button"; btn.textContent = (r.enabled ? "✕ " : "○ ") + r.name;
       btn.style.cssText = "padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid " + (r.enabled ? "rgba(59,130,246,.6)" : "rgba(255,255,255,.16)") + ";background:" + (r.enabled ? "rgba(37,99,235,.28)" : "rgba(0,0,0,.25)") + ";color:inherit;";
       btn.onclick = function () { r.enabled = !r.enabled; save(st.rules); bar(true); apply(); }; b.appendChild(btn);
