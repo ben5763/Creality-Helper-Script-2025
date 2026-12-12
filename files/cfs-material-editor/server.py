@@ -576,6 +576,22 @@ def spoolman_preview(body=None):
         out.append({"id": pid, "custom": _is_custom_id(pid), "brand": br, "name": nm, "type": str(b.get("meterialType") or "PLA"), "nozzle": str(kv.get("nozzle_temperature") or "210"), "bed": str(kv.get("textured_plate_temp") or "60"), "exists": (br.lower(), nm.lower()) in exist})
     return out
 
+def _sm_material_type(base_mat, prof_name):
+    nm = str(prof_name or "").strip()
+    for pat, label in [
+        (r"\bPLA-CF\b", "PLA-CF"), (r"\bPLA-GF\b", "PLA-GF"),
+        (r"\bPLA\s*Matte\b", "PLA Matte"), (r"\bPLA[- ]?Silk\b", "PLA-Silk"),
+        (r"PLA\+", "PLA+"), (r"\bPETG-CF\b", "PETG-CF"), (r"\bPETG-GF\b", "PETG-GF"),
+        (r"\bPETG\s*Matte\b", "PETG Matte"), (r"PETG\+", "PETG+"),
+        (r"\bABS-CF\b", "ABS-CF"), (r"\bABS-GF\b", "ABS-GF"), (r"ABS\+", "ABS+"),
+        (r"\bASA-CF\b", "ASA-CF"), (r"\bASA-GF\b", "ASA-GF"),
+        (r"\bPA6-CF\b", "PA6-CF"), (r"\bPA12-CF\b", "PA12-CF"), (r"\bPA-CF\b", "PA-CF"),
+        (r"\bPC-CF\b", "PC-CF"), (r"\bPC-ABS\b", "PC-ABS"),
+    ]:
+        if re.search(pat, nm, re.I):
+            return label
+    return str(base_mat or "PLA")
+
 def sync_to_spoolman(ids=None, body=None):
     u = _sm_url(load_settings(), body)
     sel = {str(x).strip() for x in (ids or [])}
@@ -591,7 +607,7 @@ def sync_to_spoolman(ids=None, body=None):
         nm = str(b.get("name") or "PLA").strip()
         vid = vendors.get(br.lower()) or _sm_req(u, "/vendor", "POST", {"name": br}).get("id")
         vendors[br.lower()] = vid
-        payload = {"name": nm, "vendor_id": vid, "material": str(b.get("meterialType") or "PLA"), "density": float(b.get("density") or 1.24), "diameter": float(b.get("diameter") or 1.75), "weight": 1000, "spool_weight": 200, "settings_extruder_temp": int(float(kv.get("nozzle_temperature") or 210)), "settings_bed_temp": int(float(kv.get("textured_plate_temp") or 60)), "comment": f"Creality DB ID: {pid}"}
+        payload = {"name": nm, "vendor_id": vid, "material": _sm_material_type(b.get("meterialType"), nm), "density": float(b.get("density") or 1.24), "diameter": float(b.get("diameter") or 1.75), "weight": 1000, "spool_weight": 200, "settings_extruder_temp": int(float(kv.get("nozzle_temperature") or 210)), "settings_bed_temp": int(float(kv.get("textured_plate_temp") or 60)), "comment": f"Creality DB ID: {pid}"}
         fid = exist_map.get((br.lower(), nm.lower()))
         if fid:
             _sm_req(u, f"/filament/{fid}", "PATCH", payload)
