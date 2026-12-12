@@ -5,10 +5,14 @@
   var DEF = [
     { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, pinned: true, builtin: true },
     { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Mesh Bed Leveling|Bed Mesh state|mesh_min|mesh_max|prtouch|BED_MESH_|^\\s*\\|\\s*[-+]?\\d+\\.\\d+)", enabled: true, pinned: true, builtin: true },
-    { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true }
+    { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true },
+    { id: "tl_cam", name: "Timelapse / Cam", pattern: "TIMELAPSE_|_OBICO_|HYPERLAPSE", enabled: true, pinned: false, builtin: true },
+    { id: "heat_fan", name: "Heating / Fan", pattern: "^(M104|M109|M140|M190|M106|M107|SET_HEATER_TEMPERATURE)\\b", enabled: false, pinned: false, builtin: true },
+    { id: "move_cfg", name: "Homing / Move", pattern: "^(G28|G90|G91|G92|M82|M83|M204|SET_VELOCITY_LIMIT)\\b", enabled: false, pinned: false, builtin: true },
+    { id: "cfs_swap", name: "CFS Wechsel", pattern: "^(BOX_|T[0-3]\\b)|extrude_process|retrude_process", enabled: false, pinned: false, builtin: true }
   ];
   function load() {
-    try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(r) && r.length) { if (!r.some(function(x){return x && x.id==="bed_mesh";})) { r.splice(1, 0, DEF[1]); save(r); } return r; } } catch (e) {}
+    try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(r) && r.length) { var chg=false; DEF.forEach(function(d){ if(!r.some(function(x){return x&&x.id===d.id;})){ r.push(JSON.parse(JSON.stringify(d))); chg=true; } }); if(chg) save(r); return r; } } catch (e) {}
     return JSON.parse(JSON.stringify(DEF));
   }
   function save(r) { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} }
