@@ -4,10 +4,11 @@
   var KEY = "k1c_console_filters_v1";
   var DEF = [
     { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, pinned: true, builtin: true },
+    { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Mesh Bed Leveling|Bed Mesh state|mesh_min|mesh_max|prtouch|BED_MESH_|^\\s*\\|\\s*[-+]?\\d+\\.\\d+)", enabled: true, pinned: true, builtin: true },
     { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true }
   ];
   function load() {
-    try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(r) && r.length) return r; } catch (e) {}
+    try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(r) && r.length) { if (!r.some(function(x){return x && x.id==="bed_mesh";})) { r.splice(1, 0, DEF[1]); save(r); } return r; } } catch (e) {}
     return JSON.parse(JSON.stringify(DEF));
   }
   function save(r) { try { localStorage.setItem(KEY, JSON.stringify(r)); } catch (e) {} }
