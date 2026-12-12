@@ -33,6 +33,9 @@ function tools_menu_ui_k1_2025() {
   menu_option '14' 'Install' 'Spool Holder Web Addon (Mainsail / Fluidd)'
   menu_option '15' 'Remove' 'Spool Holder Web Addon (Mainsail / Fluidd)'
   hr
+  menu_option '20' 'Install' 'Live Console Filter Toolbar (Mainsail / Fluidd)'
+  menu_option '21' 'Remove' 'Live Console Filter Toolbar (Mainsail / Fluidd)'
+  hr
   subtitle '•System Recovery:'
   menu_option '16' 'Install' 'Recovery Console (reccon)'
   menu_option '17' 'Remove' 'Recovery Console (reccon)'
@@ -215,6 +218,24 @@ function tools_menu_k1_2025() {
         ;;
       19)
         run "configure_octoeverywhere_log_level" "tools_menu_ui_k1_2025"
+        ;;
+      20)
+        clear
+        if [ -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] || [ -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ]; then
+          error_msg "Live Console Filter Toolbar is already installed!"
+          echo
+        else
+          run "install_console_filter" "tools_menu_ui_k1_2025"
+        fi
+        ;;
+      21)
+        clear
+        if [ ! -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] && [ ! -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ]; then
+          error_msg "Live Console Filter Toolbar is not installed!"
+          echo
+        else
+          run "remove_console_filter" "tools_menu_ui_k1_2025"
+        fi
         ;;
       B|b)
         clear

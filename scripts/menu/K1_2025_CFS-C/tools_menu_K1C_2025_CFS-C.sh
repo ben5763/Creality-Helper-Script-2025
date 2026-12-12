@@ -33,6 +33,9 @@ function tools_menu_ui_k1_2025_cfs_c() {
   menu_option '14' 'Install' 'CFS-C Dashboard Panel (Mainsail / Fluidd)'
   menu_option '15' 'Remove' 'CFS-C Dashboard Panel (Mainsail / Fluidd)'
   hr
+  menu_option '20' 'Install' 'Live Console Filter Toolbar (Mainsail / Fluidd)'
+  menu_option '21' 'Remove' 'Live Console Filter Toolbar (Mainsail / Fluidd)'
+  hr
   subtitle '•System Recovery:'
   menu_option '16' 'Install' 'Recovery Console (reccon)'
   menu_option '17' 'Remove' 'Recovery Console (reccon)'
@@ -226,6 +229,24 @@ function tools_menu_k1_2025_cfs_c() {
         ;;
       19)
         run "configure_octoeverywhere_log_level" "tools_menu_ui_k1_2025_cfs_c"
+        ;;
+      20)
+        clear
+        if [ -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] || [ -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ]; then
+          error_msg "Live Console Filter Toolbar is already installed!"
+          echo
+        else
+          run "install_console_filter" "tools_menu_ui_k1_2025_cfs_c"
+        fi
+        ;;
+      21)
+        clear
+        if [ ! -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] && [ ! -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ]; then
+          error_msg "Live Console Filter Toolbar is not installed!"
+          echo
+        else
+          run "remove_console_filter" "tools_menu_ui_k1_2025_cfs_c"
+        fi
         ;;
       B|b)
         clear

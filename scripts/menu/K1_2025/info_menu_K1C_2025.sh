@@ -220,6 +220,8 @@ function info_menu_ui_k1_2025() {
   info_line "$(check_live_status_k1_2025 "^\[include Helper-Script/calib_tool_box.cfg\]")" 'Creality Calibration Toolbox (BED MESH)'
   info_line "$(check_file_k1_2025 "${MAINSAIL_FOLDER}/k1c-cfs-panel.js")" 'Spool Holder Mainsail Addon'
   info_line "$(check_file_k1_2025 "${FLUIDD_FOLDER}/k1c-cfs-panel.js")" 'Spool Holder Fluidd Addon'
+  info_line "$(check_file_k1_2025 "${MAINSAIL_FOLDER}/k1c-console-filter.js")" 'Live Console Filter (Mainsail)'
+  info_line "$(check_file_k1_2025 "${FLUIDD_FOLDER}/k1c-console-filter.js")" 'Live Console Filter (Fluidd)'
   printf " │   ${yellow}%-61s${white}│\n" "Requires retired Nexusp (native Moonraker on 7125):"
   info_line "$(check_file_k1_2025 "$FAN_CONTROLS_FILE")" 'Fans Control Macros'
   info_line "$(check_folder_k1_2025 "$IMP_SHAPERS_FOLDER")" 'Improved Shapers Calibrations'

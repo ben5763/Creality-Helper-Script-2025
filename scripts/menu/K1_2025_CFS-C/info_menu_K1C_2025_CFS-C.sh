@@ -223,6 +223,8 @@ function info_menu_ui_k1_2025_cfs_c() {
   info_line "$(check_live_status_k1_2025 "^\[include Helper-Script/calib_tool_box.cfg\]")" 'Creality Calibration Toolbox (BED MESH)'
   info_line "$(check_file_k1_2025 "${MAINSAIL_FOLDER}/k1c-cfs-panel.js")" 'CFS-C Mainsail Addon'
   info_line "$(check_file_k1_2025 "${FLUIDD_FOLDER}/k1c-cfs-panel.js")" 'CFS-C Fluidd Addon'
+  info_line "$(check_file_k1_2025 "${MAINSAIL_FOLDER}/k1c-console-filter.js")" 'Live Console Filter (Mainsail)'
+  info_line "$(check_file_k1_2025 "${FLUIDD_FOLDER}/k1c-console-filter.js")" 'Live Console Filter (Fluidd)'
   hr
   subtitle '•CAMERA:'
   info_line "$(check_file_k1_2025 "$CAMERA_SETTINGS_FILE")" 'Camera Settings Control Module'
