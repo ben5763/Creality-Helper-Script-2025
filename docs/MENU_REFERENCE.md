@@ -68,3 +68,20 @@ This guide explains every option across all menus of **Creality Helper Script 20
 * **`Klipper Config Backup / Restore`:** Archives `printer_data/config` into timestamped `.tar.gz` backups.
 * **`Full OTA Firmware State Backup / Restore`:** Exports all Helper Script mods, services, web addons, and configs so they can be restored in one step after a Creality firmware update (see [docs/BACKUP_AND_NEXUSP.md](BACKUP_AND_NEXUSP.md)).
 * **`Options Profile Backup / Restore`:** Saves your selected Helper Script feature set as a portable profile to replicate across printers.
+
+---
+
+## ℹ️ Information Menu
+Provides a live, color-coded overview (`✓` active, `✗` inactive, `~` partial, `-` N/A) of all installed Helper Script modules and system states:
+* **Essentials & Utilities:** Moonraker & Nginx, Fluidd, Mainsail, Entware, Klipper Gcode Shell Command, and Recovery Console (`reccon`).
+* **Improvements, Tools & Web Addons:** Input Shaper, Extended Gcode Params, Toolhead Sensor (`DXC`), CFS-C Purge Fixes, FLY-LLL Plus Safety & Auto-Switch (`PD7`), Material Database Editor (`:8088`), Pre-Print Filament Guard, Calibration Toolbox, CFS-C / Spool Holder Web Addons, and Live Console Filter (`Mainsail` / `Fluidd`).
+* **Camera & Remote Access:** Live hardware register detection (`USB` / `Chassis` / `Stock`), OctoEverywhere (`Local` vs. `Remote Server Mode`), Tailscale, SimplyPrint, and Push Notifications.
+* **Customization & Backend State:** Cloud telemetry blocker, Kernel Wi-Fi DMA Fragmentation Guard (`S10vm_frag_guard`), disabled stock services, `nexusp` backend status, and active Moonraker port (`7126` vs. `7125`).
+
+---
+
+## 🖥️ System Menu
+Displays real-time hardware, network, and OS telemetry directly from the printer:
+* **System & Identity:** Linux kernel version (`5.10.186`), Creality firmware build, hostname, active menu profile (`CFS-C Menu`), and hardware serial number (`Device SN`).
+* **Network:** Active `IP Address` (`WLAN` / `LAN`) and `MAC Address`.
+* **Live Resources & Uptime:** `CPU Usage` (1-, 5-, and 15-minute load averages), `RAM Free` (`MemAvailable` out of `200 MB`), `/usr/data` `Disk Usage` (`6.4 GB`), and `Uptime` since last boot.
