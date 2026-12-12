@@ -12,7 +12,7 @@
   const norm = r => { const b = String(r||"").trim().toLowerCase().split(/[-_]/)[0]; return D[b] ? b : ""; };
   const det = () => {
     try {
-      const h = norm(document.documentElement && document.documentElement.lang); if (h) return h;
+      const bTxt = (document.body && document.body.innerText) || ""; if (bTxt.indexOf("KONSOLE") !== -1 || bTxt.indexOf("MASCHINE") !== -1) return "de"; const h = norm(document.documentElement && document.documentElement.lang); if (h) return h;
       for (let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||"";if(/locale|lang/i.test(k)){const v=localStorage.getItem(k)||"",m=v.match(/"locale"\s*:\s*"([a-zA-Z_-]+)"/)||v.match(/^"?([a-zA-Z_-]{2,5})"?$/),n=norm(m?m[1]:v);if(n)return n;}}
       const nv = norm(navigator.language||navigator.userLanguage); if (nv) return nv;
     } catch(e){}
@@ -30,8 +30,8 @@
 (function(){
   if (!window.__k1cI18n) return;
   var CF = {
-    en:{cf_ph:"🔍 Filter console...",cf_warn:"⚠️ Only !!",cf_hid:"hidden",cf_title:"Console Hide Filters",cf_pin:"Show in bar",cf_add:"Add",cf_reset:"Reset",cf_cfs_swap:"CFS Toolchange",cf_heat_fan:"Heating / Fan",cf_move_cfg:"Homing / Move"},
-    de:{cf_ph:"🔍 Konsole filtern...",cf_warn:"⚠️ Nur !!",cf_hid:"ausgeblendet",cf_title:"Konsolen-Filter (Ausblenden)",cf_pin:"In Leiste anzeigen",cf_add:"Hinzufügen",cf_reset:"Standard",cf_cfs_swap:"CFS-Wechsel",cf_heat_fan:"Heizen / Lüfter",cf_move_cfg:"Homing / Bewegung"},
+    en:{cf_ph:"🔍 Filter console...",cf_warn:"⚠️ Only !!",cf_hid:"hidden",cf_title:"Console Hide Filters",cf_act:"Filter active",cf_pin:"Show in bar",cf_add:"Add",cf_reset:"Reset",cf_cfs_swap:"CFS Toolchange",cf_heat_fan:"Heating / Fan",cf_move_cfg:"Homing / Move"},
+    de:{cf_ph:"🔍 Konsole filtern...",cf_warn:"⚠️ Nur !!",cf_hid:"ausgeblendet",cf_title:"Konsolen-Filter (Ausblenden)",cf_act:"Filter aktiv (ausblenden)",cf_pin:"In Leiste anzeigen",cf_add:"Hinzufügen",cf_reset:"Standard",cf_cfs_swap:"CFS-Wechsel",cf_heat_fan:"Heizen / Lüfter",cf_move_cfg:"Homing / Bewegung"},
     fr:{cf_ph:"🔍 Filtrer la console...",cf_warn:"⚠️ Erreurs",cf_hid:"masquées",cf_title:"Filtres de console",cf_pin:"Afficher dans la barre",cf_add:"Ajouter",cf_reset:"Réinitialiser",cf_cfs_swap:"Changement CFS",cf_heat_fan:"Chauffe / Ventil.",cf_move_cfg:"Homing / Mouv."},
     es:{cf_ph:"🔍 Filtrar consola...",cf_warn:"⚠️ Solo !!",cf_hid:"ocultas",cf_title:"Filtros de consola",cf_pin:"Mostrar en barra",cf_add:"Añadir",cf_reset:"Restablecer",cf_cfs_swap:"Cambio CFS",cf_heat_fan:"Calent. / Vent.",cf_move_cfg:"Homing / Mov."},
     it:{cf_ph:"🔍 Filtra console...",cf_warn:"⚠️ Solo !!",cf_hid:"nascoste",cf_title:"Filtri console",cf_pin:"Mostra nella barra",cf_add:"Aggiungi",cf_reset:"Ripristina",cf_cfs_swap:"Cambio CFS",cf_heat_fan:"Risc. / Ventola",cf_move_cfg:"Homing / Mov."},
