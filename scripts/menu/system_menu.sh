@@ -66,7 +66,7 @@ function system_menu_ui() {
   process=`ps | wc -l | tr -d " "`
   uptime=`cat /proc/uptime | cut -f1 -d.`
   formatted_uptime=$(format_uptime $uptime)
-  load=`awk -v cpus=2 '{printf "%.2f%% (1 min) | %.2f%% (5 min) | %.2f%% (15 min)\n", $1*100/cpus, $2*100/cpus, $3*100/cpus}' /proc/loadavg`
+  load=`awk -v cpus=2 '{printf "%.1f%% (1m) | %.1f%% (5m) | %.1f%% (15m)\n", $1*100/cpus, $2*100/cpus, $3*100/cpus}' /proc/loadavg`
   if [ "$model" = "K1_2025" ] || [ "$model" = "K1_2025_CFS-C" ]; then
     # 2025 firmware dropped system_config.json (same as system_version.json); SN/MAC
     # come from get_sn_mac.sh, the helper detect_model already uses.
