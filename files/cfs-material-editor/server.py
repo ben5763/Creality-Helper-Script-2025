@@ -577,6 +577,7 @@ def spoolman_preview(body=None):
     return out
 
 def _sm_material_type(base_mat, prof_name):
+    import re
     nm = str(prof_name or "").strip()
     for pat, label in [
         (r"\bPLA-CF\b", "PLA-CF"), (r"\bPLA-GF\b", "PLA-GF"),
