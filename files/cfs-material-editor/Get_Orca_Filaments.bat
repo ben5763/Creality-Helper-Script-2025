@@ -13,16 +13,21 @@ echo ========================================================
 echo.
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$ip = '__IP__'; $cfg = '__ORCA_PATH__'.Trim(); " ^
+  "$ip = '__IP__'; $rawCfg = '__ORCA_PATH__'.Trim(); " ^
+  "$cfg = [Environment]::ExpandEnvironmentVariables($rawCfg); " ^
   "$url = 'http://' + $ip + ':8088/api/export_orca_json'; " ^
   "try { $resp = Invoke-RestMethod -Uri $url -TimeoutSec 8 } catch { Write-Host ('Fehler beim Abruf vom K1C: ' + $_.Exception.Message) -ForegroundColor Red; exit 1 }; " ^
   "if(-not $resp.ok -or -not $resp.files -or $resp.files.Count -eq 0){ Write-Host 'Keine eigenen Filamentprofile gefunden.' -ForegroundColor Yellow; exit 0 }; " ^
   "$targetDir = ''; " ^
   "if($cfg -ne '' -and (Test-Path -LiteralPath $cfg -PathType Container)){ " ^
-  "  if($cfg.TrimEnd('\','/') -match '\\filament$'){ $targetDir = $cfg.TrimEnd('\','/') } " ^
-  "  else { $targetDir = Join-Path $cfg 'K1C_CFS_Filaments' } " ^
+  "  $clean = $cfg.TrimEnd('\','/'); " ^
+  "  if($clean -match '\\filament$'){ $targetDir = $clean } " ^
+  "  elseif($clean -match '\\OrcaSlicer\\user$'){ " ^
+  "    $sub = Get-ChildItem -LiteralPath $clean -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'filament') } | Sort-Object LastWriteTime -Descending | Select-Object -First 1; " ^
+  "    if($sub){ $targetDir = Join-Path $sub.FullName 'filament' } else { $targetDir = Join-Path $clean 'K1C_CFS_Filaments' } " ^
+  "  } else { $targetDir = Join-Path $clean 'K1C_CFS_Filaments' } " ^
   "} else { " ^
-  "  if($cfg -ne ''){ Write-Host ('Hinterlegter Pfad nicht gefunden: ' + $cfg) -ForegroundColor Yellow }; " ^
+  "  if($rawCfg -ne ''){ Write-Host ('Hinterlegter Pfad nicht gefunden: ' + $cfg) -ForegroundColor Yellow }; " ^
   "  Add-Type -AssemblyName System.Windows.Forms; " ^
   "  $dlg = New-Object System.Windows.Forms.FolderBrowserDialog; " ^
   "  $dlg.Description = 'Zielordner waehlen (Unterordner K1C_CFS_Filaments wird automatisch erstellt)'; " ^
