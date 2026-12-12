@@ -279,6 +279,7 @@ function info_menu_ui_k1_2025_cfs_c() {
   subtitle '•CUSTOMIZATION:'
   info_line "$(check_file_k1_2025 "$FLUIDD_LOGO_FILE")" 'Creality Dynamic Logos for Fluidd'
   info_line "$(check_file_k1_2025 "$CLOUD_BLOCK_SERVICE_FILE")" 'Block Creality Cloud Telemetry'
+  info_line "$(check_file_k1_2025 "/usr/apps/etc/init.d/S10vm_frag_guard")" 'Kernel Wi-Fi DMA Fragmentation Guard'
   info_line "$(check_single_creality_service_k1_2025 "$CREALITY_TELEMETRY_SERVICE")" 'Creality Telemetry Service Disabled'
   info_line "$(check_single_creality_service_k1_2025 "$CREALITY_CLOUD_WEBRTC_SERVICE")" 'Creality Cloud WebRTC Service Disabled'
   info_line "$(check_single_creality_service_k1_2025 "$CREALITY_LOCAL_WEBRTC_SERVICE")" 'Creality Local WebRTC Service Disabled'
