@@ -4,7 +4,8 @@
   var KEY = "k1c_console_filters_v1";
   var DEF = [
     { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, pinned: true, builtin: true },
-    { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Probe Result|Mesh Bed Leveling|Bed Mesh state|BED_MESH_|prtouch|\\[(PROBE_|PRES_|STEP_TIME|DEBUG\])|Second Z homing|mesh_min|mesh_max|mesh_[xy]_pps|(x|y)_count\\s*=|(min|max)_[xy]\\s*=|algo\\s*=\\s*(bicubic|lagrange)|tension\\s*=|\\|\\s*[-+]?\\d+\\.\\d+\\s*\\||\\[\\s*[-+]?\\d+(?:\\.\\d+)?\\s*(?:,\\s*[-+]?\\d+(?:\\.\\d+)?\\s*){5,}\\])", enabled: true, pinned: true, builtin: true },
+    { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Probe Result|Mesh Bed Leveling|Bed Mesh state|BED_MESH_|prtouch|\\[(PROBE_|PRES_|STEP_TIME)|mesh_min|mesh_max|mesh_[xy]_pps|(x|y)_count\\s*=|(min|max)_[xy]\\s*=|algo\\s*=\\s*(bicubic|lagrange)|tension\\s*=|\\|\\s*[-+]?\\d+\\.\\d+\\s*\\||\\[\\s*[-+]?\\d+(?:\\.\\d+)?\\s*(?:,\\s*[-+]?\\d+(?:\\.\\d+)?\\s*){5,}\\])", enabled: true, pinned: true, builtin: true },
+    { id: "dbg_log", name: "Debug", pattern: "\\[DEBUG\\]|Second Z homing", enabled: true, pinned: true, builtin: true },
     { id: "temp_ok", name: "Stats / Temp", pattern: "(?:^|\\s|//\\s*)(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true },
     { id: "tl_cam", name: "Timelapse / Cam", pattern: "TIMELAPSE_|_OBICO_|HYPERLAPSE", enabled: true, pinned: false, builtin: true },
     { id: "heat_fan", name: "Heating / Fan", pattern: "(?:^|\\s|//\\s*)(M104|M109|M140|M190|M106|M107|SET_HEATER_TEMPERATURE)\\b", enabled: false, pinned: false, builtin: true },
