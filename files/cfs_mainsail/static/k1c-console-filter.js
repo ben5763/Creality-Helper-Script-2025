@@ -29,11 +29,17 @@
   var st = { rules: load(), search: "", warn: false }, busy = false, tmr = null, lastLang = "";
   function rx(p) { if (!p) return null; try { return new RegExp(p, "i"); } catch (e) { return new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"); } }
   function getBox() {
-    if (!document.querySelector(".v-main")) return null;
-    return Array.from(document.querySelectorAll(".v-card")).find(function (c) {
+    var main = document.querySelector(".v-main");
+    if (!main) return null;
+    var cards = Array.from(main.querySelectorAll(".v-card"));
+    var byTitle = cards.find(function (c) {
       var h = c.querySelector(".v-card__title, .v-card-title, .v-toolbar-title, header");
       return h && /KONSOLE|CONSOLE|CONSOLA|KONSOLA|КОНСОЛЬ|控制台|主控台|コンソール|콘솔|KONZOL|KONSOL|KONSOLU|КОНСОЛІ|التحكم/i.test(h.textContent || "");
     });
+    if (byTitle) return byTitle;
+    return cards.find(function (c) {
+      return !!c.querySelector(".consoleTable, .console, .console-item, .console-table, .v-virtual-scroll");
+    }) || null;
   }
   function apply() {
     var box = getBox(); if (!box) return;
