@@ -54,3 +54,4 @@ Detailed configuration guides, G-code templates, and feature manuals have been o
 - **Cascading Vendor Dropdown & Spoolman Remaining Weight (`SM · xx%`):** Filter filament names by vendor in the Mainsail/Fluidd slot modal and view Spoolman remaining weight/percentage for non-RFID spools.
 - **Spoolman Auto-Location & Pre-Print Weight Guard:** Syncs spool location (`CFS-C 1A`–`1D` ↔ `Regal`), verifies remaining weight against G-Code usage (`+ 5 g` buffer), and fixes `; filament: N` tool mapping in **Map & Print**.
 - **Print-Safe `nexusp` Reload:** Reloads `CS56nexusp_service` automatically after profile edits when idle or queues it safely until the active print finishes.
+* **Complete Menu Reference (`docs/MENU_REFERENCE.md`):** Full option-by-option guide covering Install, Remove, Customize, Tools, Backup & Restore, and Information menus (see [docs/MENU_REFERENCE.md](docs/MENU_REFERENCE.md)).
