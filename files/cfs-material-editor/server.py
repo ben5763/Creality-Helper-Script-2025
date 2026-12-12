@@ -1012,6 +1012,8 @@ class Handler(BaseHTTPRequestHandler):
             from urllib.parse import parse_qs
             q = parse_qs(urlparse(self.path).query)
             sel = set((q.get("ids", [""])[0]).split(",")) if q.get("ids", [""])[0] else None
+            inc_stock = q.get("include_stock", ["0"])[0] in ("1", "true", "yes")
+            st_cfg = load_settings()
             data = load_db()
             files_out = []
             for it in data.get("result", {}).get("list", []):
@@ -1019,8 +1021,16 @@ class Handler(BaseHTTPRequestHandler):
                 pid = str(b.get("id", ""))
                 if sel is not None and pid not in sel:
                     continue
-                if sel is None and not _is_custom_id(pid):
+                if sel is None and not inc_stock and not _is_custom_id(pid):
                     continue
+                if sel is None and inc_stock and not _is_custom_id(pid):
+                    chk = f"{b.get('name','')} {b.get('type','')}".upper()
+                    if (not st_cfg.get("allow_cf")) and re.search(r'-(CF|GF)\b|CARBON|GLASS', chk):
+                        continue
+                    if (not st_cfg.get("allow_glow")) and ("GLOW" in chk):
+                        continue
+                    if (not st_cfg.get("allow_soft")) and re.search(r'\b(TPU|TPE)\b', chk):
+                        continue
                 brand = str(b.get("brand") or kv.get("filament_vendor") or "Generic").strip()
                 name = str(b.get("name") or "PLA").strip()
                 mtype = str(b.get("type") or kv.get("filament_type") or "PLA").strip()
