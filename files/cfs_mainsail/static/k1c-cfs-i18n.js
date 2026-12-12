@@ -53,7 +53,7 @@
   };
   var origT = window.__k1cI18n.t;
   window.__k1cI18n.t = function(k) {
-    var l = (window.__k1cI18n.lang && window.__k1cI18n.lang()) || "en";
+    var l = (window.__k1cI18n.lang && window.__k1cI18n.lang()) || "en"; if (l === "en" && document.body && /KONSOLE|MASCHINE/.test(document.body.innerText || "")) l = "de";
     if (CF[l] && CF[l][k] !== undefined) return CF[l][k];
     if (CF.en[k] !== undefined) return CF.en[k];
     return origT(k);

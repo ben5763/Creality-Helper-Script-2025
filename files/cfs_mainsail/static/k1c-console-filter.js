@@ -65,7 +65,7 @@
     function draw() {
       var list = st.rules.map(function (r, i) {
         return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,.05);border-radius:6px;margin-bottom:6px;">' +
-          '<label title="' + tr("cf_act", "Filter active") + '" style="font-size:11px;cursor:pointer;display:flex;align-items:center;gap:2px;"><input type="checkbox" data-i="' + i + '" class="k1c-cf-c" ' + (r.enabled ? "checked" : "") + '>🚫</label>' +
+          '<label title="' + tr("cf_act", "Filter active") + '" style="font-size:11px;cursor:pointer;display:flex;align-items:center;gap:2px;"><input type="checkbox" data-i="' + i + '" class="k1c-cf-c" ' + (r.enabled ? "checked" : "") + '>⚡</label>' +
           '<label title="' + tr("cf_pin", "Show in bar") + '" style="font-size:11px;cursor:pointer;display:flex;align-items:center;gap:2px;"><input type="checkbox" data-p="' + i + '" class="k1c-cf-pin" ' + (r.pinned !== false ? "checked" : "") + '>📌</label>' +
           '<div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:13px;">' + rLbl(r) + '</div><div style="font-size:11px;opacity:.7;font-family:monospace;">' + r.pattern + '</div></div>' +
           (r.builtin ? "" : '<button type="button" data-d="' + i + '" style="background:#7f1d1d;color:#fecaca;border:none;border-radius:5px;padding:3px 8px;cursor:pointer;">✕</button>') + '</div>';
