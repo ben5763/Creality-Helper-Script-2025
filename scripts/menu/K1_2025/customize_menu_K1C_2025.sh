@@ -30,6 +30,9 @@ function customize_menu_ui_k1_2025() {
     unavailable_menu_option '11a' 'Update' 'Guppy Screen' 'DISABLED: Module must be installed first'
   fi
   hr
+  menu_option '12' 'Install' 'Kernel Wi-Fi DMA Fragmentation Guard'
+  menu_option '13' 'Remove' 'Kernel Wi-Fi DMA Fragmentation Guard'
+  hr
   inner_line
   hr
   bottom_menu_option 'b' 'Back to [Main Menu]' "${yellow}"
@@ -184,6 +187,24 @@ function customize_menu_k1_2025() {
           echo
         else
           run "update_guppyscreen" "customize_menu_ui_k1_2025"
+        fi
+        ;;
+      12)
+        clear
+        if [ -f "/usr/apps/etc/init.d/S10vm_frag_guard" ]; then
+          error_msg "Kernel Wi-Fi DMA Fragmentation Guard is already installed!"
+          echo
+        else
+          run "install_vm_frag_guard" "customize_menu_ui_k1_2025"
+        fi
+        ;;
+      13)
+        clear
+        if [ ! -f "/usr/apps/etc/init.d/S10vm_frag_guard" ]; then
+          error_msg "Kernel Wi-Fi DMA Fragmentation Guard is not installed!"
+          echo
+        else
+          run "remove_vm_frag_guard" "customize_menu_ui_k1_2025"
         fi
         ;;
       B|b)
