@@ -32,6 +32,9 @@ function customize_menu_ui_k1_2025_cfs_c() {
   hr
   menu_option '12' 'Remove' 'CFS-C recognition (back to K1_2025)'
   hr
+  menu_option '13' 'Install' 'Kernel Wi-Fi DMA Fragmentation Guard'
+  menu_option '14' 'Remove' 'Kernel Wi-Fi DMA Fragmentation Guard'
+  hr
   hr
   inner_line
   hr
@@ -306,6 +309,24 @@ function customize_menu_k1_2025_cfs_c() {
         clear
         disable_cfsc_menu
         break
+        ;;
+      13)
+        clear
+        if [ -f "/usr/apps/etc/init.d/S10vm_frag_guard" ]; then
+          error_msg "Kernel Wi-Fi DMA Fragmentation Guard is already installed!"
+          echo
+        else
+          run "install_vm_frag_guard" "customize_menu_ui_k1_2025_cfs_c"
+        fi
+        ;;
+      14)
+        clear
+        if [ ! -f "/usr/apps/etc/init.d/S10vm_frag_guard" ]; then
+          error_msg "Kernel Wi-Fi DMA Fragmentation Guard is not installed!"
+          echo
+        else
+          run "remove_vm_frag_guard" "customize_menu_ui_k1_2025_cfs_c"
+        fi
         ;;
       B|b)
         clear
