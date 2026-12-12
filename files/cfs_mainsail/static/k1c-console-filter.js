@@ -37,9 +37,12 @@
     if (!box) return;
     var regs = state.rules.filter(function (r) { return r.enabled && r.pattern; }).map(function (r) { return buildRegex(r.pattern); }).filter(Boolean);
     var sReg = state.search ? buildRegex(state.search) : null;
-    var rows = Array.from(box.querySelectorAll("tr, .console-row, .row.no-gutters")).filter(function (r) {
-      return !r.closest("#k1c-cf-bar") && !r.closest("#k1c-cf-modal") && (r.textContent || "").trim().length > 0;
+    var cands = Array.from(box.querySelectorAll(".v-virtual-scroll__item, tr, .console-row, .row, div")).filter(function (r) {
+      if (r.closest("#k1c-cf-bar") || r.closest("#k1c-cf-modal") || r.querySelector("#k1c-cf-bar")) return false;
+      var t = (r.textContent || "").trim();
+      return /^\d{1,2}:\d{2}/.test(t) && r.children.length >= 1 && r.children.length <= 4;
     });
+    var rows = cands.filter(function (r) { return !cands.some(function (p) { return p !== r && p.contains(r); }); });
     var hidden = 0;
     rows.forEach(function (row) {
       var txt = (row.textContent || "").trim();
