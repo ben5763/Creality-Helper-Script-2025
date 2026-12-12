@@ -4,12 +4,12 @@
   var KEY = "k1c_console_filters_v1";
   var DEF = [
     { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, pinned: true, builtin: true },
-    { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Probe Result|Mesh Bed Leveling|Bed Mesh state|BED_MESH_|prtouch|\\[(PROBE_|PRES_|STEP_TIME)|mesh_min|mesh_max|mesh_[xy]_pps|(x|y)_count\\s*=|(min|max)_[xy]\\s*=|algo\\s*=\\s*(bicubic|lagrange)|tension\\s*=|\\|\\s*[-+]?\\d+\\.\\d+\\s*\\||\\[\\s*[-+]?\\d+(?:\\.\\d+)?\\s*(?:,\\s*[-+]?\\d+(?:\\.\\d+)?\\s*){5,}\\])", enabled: true, pinned: true, builtin: true },
-    { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true },
+    { id: "bed_mesh", name: "Bed Mesh", pattern: "(probe at |Probe Result|Mesh Bed Leveling|Bed Mesh state|BED_MESH_|prtouch|\\[(PROBE_|PRES_|STEP_TIME|DEBUG\])|Second Z homing|mesh_min|mesh_max|mesh_[xy]_pps|(x|y)_count\\s*=|(min|max)_[xy]\\s*=|algo\\s*=\\s*(bicubic|lagrange)|tension\\s*=|\\|\\s*[-+]?\\d+\\.\\d+\\s*\\||\\[\\s*[-+]?\\d+(?:\\.\\d+)?\\s*(?:,\\s*[-+]?\\d+(?:\\.\\d+)?\\s*){5,}\\])", enabled: true, pinned: true, builtin: true },
+    { id: "temp_ok", name: "Stats / Temp", pattern: "(?:^|\\s|//\\s*)(Stats |ok$|B:|T:)", enabled: false, pinned: true, builtin: true },
     { id: "tl_cam", name: "Timelapse / Cam", pattern: "TIMELAPSE_|_OBICO_|HYPERLAPSE", enabled: true, pinned: false, builtin: true },
-    { id: "heat_fan", name: "Heating / Fan", pattern: "^(M104|M109|M140|M190|M106|M107|SET_HEATER_TEMPERATURE)\\b", enabled: false, pinned: false, builtin: true },
-    { id: "move_cfg", name: "Homing / Move", pattern: "^(G28|G90|G91|G92|M82|M83|M204|SET_VELOCITY_LIMIT)\\b", enabled: false, pinned: false, builtin: true },
-    { id: "cfs_swap", name: "CFS Toolchange", pattern: "^(BOX_|T[0-3]\\b)|extrude_process|retrude_process", enabled: false, pinned: false, builtin: true }
+    { id: "heat_fan", name: "Heating / Fan", pattern: "(?:^|\\s|//\\s*)(M104|M109|M140|M190|M106|M107|SET_HEATER_TEMPERATURE)\\b", enabled: false, pinned: false, builtin: true },
+    { id: "move_cfg", name: "Homing / Move", pattern: "(?:^|\\s|//\\s*)(G28|G90|G91|G92|M82|M83|M204|SET_VELOCITY_LIMIT)\\b", enabled: false, pinned: false, builtin: true },
+    { id: "cfs_swap", name: "CFS Toolchange", pattern: "(?:^|\\s|//\\s*)(BOX_|T[0-3]\\b)|extrude_process|retrude_process", enabled: false, pinned: false, builtin: true }
   ];
   function tr(k, fb) { return (window.__k1cI18n && window.__k1cI18n.t) ? window.__k1cI18n.t(k) : (fb || k); }
   function rLbl(r) { var k = "cf_" + r.id, v = tr(k, ""); return (r.builtin && v && v !== k) ? v : r.name; }
