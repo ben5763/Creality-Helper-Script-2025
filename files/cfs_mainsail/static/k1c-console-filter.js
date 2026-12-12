@@ -32,7 +32,8 @@
       if (row.closest("#k1c-cf-bar")) continue;
       var txt = (row.textContent || "").trim();
       if (!txt) continue;
-      var hide = st.warn && !/(^|\s)(!!|Error|MCU|Shutdown|⚠️|🚨)/i.test(txt);
+      var isErr = /(^|\s)(!!|Error|MCU|Shutdown|⚠️|🚨)|"code"\s*:\s*"[A-Z]+\d+"/i.test(txt) || !!row.querySelector(".error--text, [class*='error']");
+      var hide = st.warn && !isErr;
       for (var j = 0; !hide && j < regs.length; j++) if (regs[j].test(txt)) hide = true;
       if (!hide && sRx && !sRx.test(txt)) hide = true;
       var want = hide ? "none" : "";
