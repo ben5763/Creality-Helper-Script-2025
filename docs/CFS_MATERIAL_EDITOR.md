@@ -69,3 +69,8 @@ To uninstall, run **`2) Remove Menu` -> `20) Remove CFS-C Material Database Edit
 - **Pre-Print Remaining Weight Guard:** Checks G-Code filament usage (`; filament_used_g` / `; filament_used_mm` + `5 g` buffer) against Spoolman's `remaining_weight` during slicer upload and `/cfs-gate/check`, opening **Map & Print** automatically if a spool would run out mid-print.
 - **Print-Safe `nexusp` Reload (`CS56nexusp_service`):** Configurable in **Editor Settings** (**Auto-reload CFS service after changes**). Restarts `CS56nexusp_service` immediately when idle, queues the restart safely until print completion if busy, or provides a manual **Reload CFS Service** banner button.
 - **CFS-C Active Slot Tracking & Comment Sync:** Detects the active loaded slot (`A`–`D`) directly from the CFS-C `box_info` state so Spoolman deducts filament usage reliably during prints, and propagates `Creality DB ID:` comments across all matching color variants and linked spools.
+
+## 🔄 Recommended Workflow (Single Source of Truth)
+1. **Create or edit filament profiles in the Material Editor (`:8088`) first** (automatic Creality material IDs `04301+` / `05301+` / `07301+`).
+2. **Push to Spoolman (`Select & Push` or `AutoPush`):** Creates/updates the filament in Spoolman with exact vendor, name, subtype (`PLA+`, `ABS+`, `-CF`), temperatures, and `Creality DB ID:` comment—then in Spoolman simply create the individual physical spools (color, weight, location).
+3. **Export to OrcaSlicer (`Get_Orca_Filaments.bat`):** Syncs the `.json` presets into OrcaSlicer so slicer `filament_id` and temperatures always match the CFS-C database.
