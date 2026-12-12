@@ -378,8 +378,8 @@ function render(){
     <td><b>${x.brand}</b></td><td>${x.name}</td><td>${x.type}</td>
     <td>${x.nozzle_temp}°C</td><td>${x.bed_temp}°C</td><td>${x.max_vol} mm³/s</td>
     <td style="display:flex;gap:6px">
-      ${(x.custom||SETTINGS.allow_edit_stock)?`<button onclick='openEdit(${JSON.stringify(x)},false)'>Edit</button>`:""}
-      <button onclick='openEdit(${JSON.stringify(x)},true)'>Clone</button>
+      ${(x.custom||SETTINGS.allow_edit_stock)?`<button onclick='openEditById('${x.id}',false)'>Edit</button>`:""}
+      <button onclick='openEditById('${x.id}',true)'>Clone</button>
       ${x.custom?`<button class="del" onclick="delItem('${x.id}')">Delete</button>`:''}
     </td></tr>`).join('');
 }
@@ -402,9 +402,10 @@ function _calcNextTypeId(mtype) {
   return String(lo).padStart(5, "0");
 }
 function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);$('modal').classList.add('open')}
+function openEditById(id,clone){const x=ITEMS.find(i=>String(i.id)===String(id));if(x)openEdit(x,clone);}
 function openEdit(x,clone){
   $('mTitle').textContent=clone?'Clone Filament':'Edit Filament';
-  $('f_id').value=clone?'':x.id;$('f_id').disabled=!clone&&!x.custom;
+  $('f_id').value=clone?_calcNextTypeId(x.type):x.id;$('f_id').disabled=!clone&&!x.custom;
   $('f_brand').value=x.brand;$('f_name').value=clone?x.name+' Copy':x.name;$('f_type').value=x.type;
   $('f_noz').value=x.nozzle_temp;$('f_nozi').value=x.nozzle_init||x.nozzle_temp;$('f_bed').value=x.bed_temp;
   $('f_vol').value=x.max_vol;$('f_dryt').value=x.dry_temp||55;$('f_dryh').value=x.dry_time||6;_updateCfsWarn(x.type);
