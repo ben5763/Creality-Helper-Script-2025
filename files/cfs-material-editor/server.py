@@ -1015,6 +1015,7 @@ class Handler(BaseHTTPRequestHandler):
             data = load_db()
             buf = io.BytesIO()
             with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                exported_paths = []
                 for it in data.get("result", {}).get("list", []):
                     b, kv = it.get("base", {}), it.get("kvParam", {})
                     pid = str(b.get("id", ""))
@@ -1025,9 +1026,10 @@ class Handler(BaseHTTPRequestHandler):
                     brand = str(b.get("brand") or kv.get("filament_vendor") or "Generic").strip()
                     name = str(b.get("name") or "PLA").strip()
                     mtype = str(b.get("type") or kv.get("filament_type") or "PLA").strip()
-                    base_t = mtype.split("-")[0].split(" ")[0] if mtype else "PLA"
+                    base_t = mtype.split("-")[0].split(" ")[0].upper() if mtype else "PLA"
                     if base_t not in ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PVA", "BVOH", "HIPS", "PP", "PET"):
                         base_t = "PLA"
+                    inh_t = base_t if base_t in ("PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PVA", "HIPS") else "PLA"
                     noz = str(kv.get("nozzle_temperature") or "220")
                     ini = str(kv.get("nozzle_temperature_initial_layer") or noz)
                     bed = str(kv.get("textured_plate_temp") or kv.get("hot_plate_temp") or "60")
@@ -1035,9 +1037,11 @@ class Handler(BaseHTTPRequestHandler):
                     dens = str(b.get("density") or "1.24")
                     disp = name if name.lower().startswith(brand.lower() + " ") else f"{brand} {name}".strip()
                     orca_json = {
-                        "type": "filament", "name": disp, "from": "User", "instantiation": "true",
-                        "inherits": f"Generic {base_t} @System", "filament_id": pid,
-                        "filament_type": [mtype], "filament_vendor": [brand],
+                        "type": "filament", "name": disp, "filament_settings_id": [disp],
+                        "from": "User", "instantiation": "true",
+                        "inherits": f"Creality Generic {inh_t}", "filament_id": pid,
+                        "compatible_printers": [],
+                        "filament_type": [base_t], "filament_vendor": [brand],
                         "nozzle_temperature": [noz], "nozzle_temperature_initial_layer": [ini],
                         "textured_plate_temp": [bed], "textured_plate_temp_initial_layer": [bed],
                         "hot_plate_temp": [bed], "hot_plate_temp_initial_layer": [bed],
@@ -1045,8 +1049,10 @@ class Handler(BaseHTTPRequestHandler):
                         "version": "2.2.0.0"
                     }
                     safe_fn = re.sub(r'[\\/:*?"<>|]+', "_", f"{disp} ({pid}).json")
-                    zf.writestr("filament/" + safe_fn, json.dumps(orca_json, indent=2, ensure_ascii=False))
-                    zf.writestr("filament/" + safe_fn[:-5] + ".info", "sync_info = \nuser_id = \nsetting_id = \nbase_id = \nupdated_time = 0\n")
+                    arc_path = "filament/" + safe_fn
+                    zf.writestr(arc_path, json.dumps(orca_json, indent=2, ensure_ascii=False))
+                    exported_paths.append(arc_path)
+                zf.writestr("bundle_structure.json", json.dumps({"version": "2.2.0.0", "filament": exported_paths}, indent=2))
             zbytes = buf.getvalue()
             self.send_response(200)
             self.send_header("Content-Type", "application/zip")
