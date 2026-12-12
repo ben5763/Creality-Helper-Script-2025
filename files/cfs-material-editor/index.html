@@ -401,6 +401,15 @@ function _calcNextTypeId(mtype) {
   }
   return String(lo).padStart(5, "0");
 }
+function _updateCfsWarn(mtype){
+  const box=$('f_cfs_warn'); if(!box)return;
+  const t=String(mtype||'').toUpperCase();
+  if(/-(CF|GF)\b|CARBON|GLASS|GLOW|\b(TPU|TPE)\b/.test(t)){
+    box.style.display='block'; box.style.background='rgba(180,83,9,0.18)'; box.style.color='#fcd34d';
+    const msg='Note: CF/GF and Glow cause heavy wear on CFS-C feeders and PTFE tubes; soft TPU/TPE can jam in long Bowden tubes.';
+    box.textContent=(typeof tr==='function'?tr(msg):msg);
+  } else { box.style.display='none'; }
+}
 function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);$('modal').classList.add('open')}
 function openEditById(id,clone){const x=ITEMS.find(i=>String(i.id)===String(id));if(x)openEdit(x,clone);}
 function openEdit(x,clone){
