@@ -3,7 +3,7 @@
   window.__k1cConsoleFilterLoaded = true;
   var KEY = "k1c_console_filters_v1";
   var DEF = [
-    { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+\\s*料槽.*余量|zszzzzzzz", enabled: true, builtin: true },
+    { id: "cfs_spam", name: "CFS-Spam", pattern: "address:\\d+.*料槽.*余量|zszzzzzzz", enabled: true, builtin: true },
     { id: "temp_ok", name: "Stats / Temp", pattern: "^(Stats |ok$|B:|T:)", enabled: false, builtin: true }
   ];
   function load() {
@@ -25,7 +25,7 @@
     var box = getBox(); if (!box) return;
     var regs = st.rules.filter(function (r) { return r.enabled && r.pattern; }).map(function (r) { return rx(r.pattern); }).filter(Boolean);
     var sRx = st.search ? rx(st.search) : null;
-    var rows = box.querySelectorAll(".v-virtual-scroll__item, tr, .console-row");
+    var rows = box.querySelectorAll(".consoleTable > div, .v-virtual-scroll__container > div, .v-virtual-scroll__item, tr, .console-row, .console-table .row");
     var hid = 0;
     for (var i = 0; i < rows.length; i++) {
       var row = rows[i];
