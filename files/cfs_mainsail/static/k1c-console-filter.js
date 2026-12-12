@@ -39,10 +39,10 @@
     var box = getBox(); if (!box) return;
     var regs = st.rules.filter(function (r) { return r.enabled && r.pattern; }).map(function (r) { return rx(r.pattern); }).filter(Boolean);
     var sRx = st.search ? rx(st.search) : null;
-    var rows = box.querySelectorAll(".consoleTable > div, .v-virtual-scroll__container > div, .v-virtual-scroll__item, tr, .console-row, .console-table .row, .console-item, .console-line, .console > div > div, .v-table__wrapper tr");
+    var rows = box.querySelectorAll(".consoleTable > div, .v-virtual-scroll__container > div, .v-virtual-scroll__item, tr, .console-row, .console-table .row, .console-item, .console-line, .v-table__wrapper tr");
     var hid = 0;
     for (var i = 0; i < rows.length; i++) {
-      var row = rows[i]; if (row.closest("#k1c-cf-bar")) continue;
+      var row = rows[i]; if (row.closest("#k1c-cf-bar") || row.children.length > 3) continue;
       var txt = (row.textContent || "").trim(); if (!txt) continue;
       var isErr = /(^|\s)(!!|Error|MCU|Shutdown|⚠️|🚨)|"code"\s*:\s*"[A-Z]+\d+"/i.test(txt) || !!row.querySelector(".error--text, [class*='error']");
       var hide = st.warn && !isErr;
@@ -109,8 +109,9 @@
     wb.onclick = function () { st.warn = !st.warn; bar(true); apply(); }; b.appendChild(wb);
     var cb = document.createElement("button"); cb.type = "button"; cb.textContent = "⚙"; cb.style.cssText = "padding:3px 8px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;"; cb.onclick = openMgr; b.appendChild(cb);
     var cnt = document.createElement("span"); cnt.id = "k1c-cf-count"; cnt.style.cssText = "font-size:11px;opacity:.75;margin-left:auto;width:115px;display:inline-block;text-align:right;white-space:nowrap;flex-shrink:0;"; b.appendChild(cnt);
-    var body = box.querySelector(".v-card__text, .v-card-text") || box;
-    body.insertBefore(b, body.firstChild); apply();
+    var body = box.querySelector(".v-card__text, .v-card-text");
+    var hdr = box.querySelector(".v-card__title, .v-card-title, .v-toolbar, header");
+    if (body) body.insertBefore(b, body.firstChild); else if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(b, hdr.nextSibling); else box.insertBefore(b, box.firstChild); apply();
   }
   function tick() {
     if (busy || tmr) return;
