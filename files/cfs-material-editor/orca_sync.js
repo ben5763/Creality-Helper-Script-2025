@@ -51,29 +51,24 @@ function toggleOrcaExpAll(v){ document.querySelectorAll('.orcaExpCb').forEach(cb
 async function confirmOrcaExport(){
   const ids = Array.from(document.querySelectorAll('.orcaExpCb:checked')).map(cb => cb.value);
   if(!ids.length) return alert('Please select at least one profile.');
-  if(window.showDirectoryPicker){
-    try{
-      const rootDir = await window.showDirectoryPicker({ id: 'orca-export-dir', mode: 'readwrite' });
-      const res = await (await fetch('api/export_orca_json?ids=' + encodeURIComponent(ids.join(',')))).json();
-      if(!res.ok) return alert(res.error || 'Export failed');
-      const subDir = await rootDir.getDirectoryHandle('K1C_CFS_Filaments', { create: true });
-      for(const f of (res.files || [])){
-        const fh = await subDir.getFileHandle(f.filename, { create: true });
-        const wr = await fh.createWritable();
-        await wr.write(f.content);
-        await wr.close();
-      }
-      document.getElementById('orcaExpModal').classList.remove('open');
-      msg(`Exported ${(res.files||[]).length} profile(s) into "${rootDir.name}/K1C_CFS_Filaments"`);
-      return;
-    }catch(e){
-      if(e && e.name === 'AbortError') return;
-      alert('Folder export error: ' + e.message);
-      return;
-    }
-  }
+  const res = await (await fetch('api/export_orca_json?ids=' + encodeURIComponent(ids.join(',')))).json();
+  if(!res.ok) return alert(res.error || 'Export failed');
+  const files = res.files || [];
   document.getElementById('orcaExpModal').classList.remove('open');
-  window.location.href = 'api/export_orca?ids=' + encodeURIComponent(ids.join(','));
+  for(let i = 0; i < files.length; i++){
+    const f = files[i];
+    const blob = new Blob([f.content], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if(i < files.length - 1) await new Promise(r => setTimeout(r, 180));
+  }
+  msg(`Downloaded ${files.length} OrcaSlicer .json profile(s)`);
 }
 async function _walkDirHandle(dirHandle, out){
   for await (const [, entry] of dirHandle.entries()){
