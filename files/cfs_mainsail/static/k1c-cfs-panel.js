@@ -2598,9 +2598,37 @@ if (!window.__cfsHttpStartInterceptor) {
       var smT = smDict[lCode] || smDict.en;
       var isOnline = !!(stRes && stRes.online);
       syncFluiddSidebarLinks(baseUrl + "/", spoolmanUrl, isOnline, smT.offlineHint);
+      (function ensureMainsailNavLinks() {
+        if (window.__k1cNavChecked) return;
+        window.__k1cNavChecked = true;
+        var mrPort = window.location.port || "7126";
+        var mrBase = window.location.protocol + "//" + window.location.hostname + ":" + mrPort;
+        fetch(mrBase + "/server/database/item?namespace=mainsail&key=navigation")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+          .then(function (dbRes) {
+            var cur = (dbRes && dbRes.result && dbRes.result.value && Array.isArray(dbRes.result.value.entries))
+              ? dbRes.result.value.entries : [];
+            var hasMat = cur.some(function (e) { return e && e.title === "Material-Datenbank"; });
+            var hasSm = cur.some(function (e) { return e && e.title === "Spoolman DB"; });
+            if (hasMat && hasSm) return;
+            var next = cur.filter(function (e) {
+              return e && e.title !== "Material-Datenbank" && e.title !== "Spoolman DB" && e.title !== "Spoolman";
+            });
+            next.push({ type: "link", title: "Material-Datenbank", icon: "mdiDatabase", href: baseUrl + "/", target: "_blank", position: 100 });
+            if (spoolmanUrl) {
+              next.push({ type: "link", title: "Spoolman DB", icon: "mdiAdjust", href: spoolmanUrl, target: "_blank", position: 101 });
+            }
+            fetch(mrBase + "/server/database/item", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ namespace: "mainsail", key: "navigation", value: { entries: next } })
+            }).catch(function () {});
+          });
+      })();
       document.querySelectorAll(".v-navigation-drawer a.v-list-item, nav a").forEach(function (navLink) {
         var txt = (navLink.textContent || "").trim();
-        if (txt === "Spoolman") {
+        if (txt === "Spoolman" || txt === "Spoolman DB") {
           navLink.style.opacity = isOnline ? "" : "0.4";
           navLink.style.pointerEvents = isOnline ? "" : "none";
           navLink.style.cursor = isOnline ? "" : "not-allowed";
