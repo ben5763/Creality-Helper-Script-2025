@@ -45,6 +45,7 @@ This guide explains every option across all menus of **Creality Helper Script 20
 * **`10 / 11 / 11a` — `Install / Remove / Update Guppy Screen`:** Replaces the stock touchscreen UI with Guppy Screen (currently disabled on C13 2025 hardware).
 * **`12` — `Remove CFS-C recognition (back to K1_2025)` *(CFS-C)*:** Reverts printer model detection from `K1_2025_CFS-C` back to standard `K1_2025`.
 * **`13 / 14` *(CFS-C)* / `12 / 13` *(Stock)* — `Install / Remove Kernel Wi-Fi DMA Fragmentation Guard`:** Installs `/usr/apps/etc/init.d/S10vm_frag_guard` (`vm.min_free_kbytes = 8192`, `vm.vfs_cache_pressure = 200`) to prevent contiguous `32 KB` (`order=3`) memory exhaustion under heavy SDIO Wi-Fi traffic on the C13 kernel.
+* **`15 / 16` *(CFS-C)* / `14 / 15` *(Stock)* — `Install / Remove Klipper CPU Priority Boost`:** Installs `/usr/apps/etc/init.d/S99klipper_prio` (`renice -n -15` on `klippy.pyc`) so Klipper's MCU timer loop always takes scheduling priority over web/Spoolman/timelapse spikes during `END_PRINT` (preventing `BM0110` / `Timer too close`).
 
 ---
 
