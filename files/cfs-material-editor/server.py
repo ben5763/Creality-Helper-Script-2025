@@ -1045,7 +1045,7 @@ class Handler(BaseHTTPRequestHandler):
                         "version": "2.2.0.0"
                     }
                     safe_fn = re.sub(r'[\\/:*?"<>|]+', "_", f"{disp} ({pid}).json")
-                    zf.writestr(safe_fn, json.dumps(orca_json, indent=2, ensure_ascii=False))
+                    zf.writestr("filament/" + safe_fn, json.dumps(orca_json, indent=2, ensure_ascii=False))
             zbytes = buf.getvalue()
             self.send_response(200)
             self.send_header("Content-Type", "application/zip")
