@@ -805,6 +805,34 @@ def _sync_spoolman_nav(cfg):
                 json.dump(items, f, indent=2)
         elif os.path.exists(nav_path):
             os.remove(nav_path)
+
+        # Sync Mainsail sidebar navigation entries via Moonraker DB
+        import subprocess as _sp
+        ip_out = _sp.check_output("ip -4 addr show wlan0 2>/dev/null || ip -4 addr 2>/dev/null", shell=True).decode("utf-8", "ignore")
+        lan_ip = ""
+        for ln in ip_out.splitlines():
+            ln = ln.strip()
+            if ln.startswith("inet ") and not ln.startswith("inet 127."):
+                lan_ip = ln.split()[1].split("/")[0]
+                break
+        if lan_ip:
+            mr_port = 7126 if os.path.exists("/usr/apps/etc/init.d/CS56nexusp_service") or os.path.exists("/usr/apps/etc/init.d/S56nexusp_service") else 7125
+            mr_base = f"http://127.0.0.1:{mr_port}/server/database/item"
+            cur_entries = []
+            try:
+                r = _ureq.urlopen(f"{mr_base}?namespace=mainsail&key=navigation", timeout=2)
+                d = json.loads(r.read().decode("utf-8", "ignore"))
+                cur_entries = (d.get("result") or {}).get("value", {}).get("entries") or []
+            except Exception:
+                cur_entries = []
+            kept = [e for e in cur_entries if isinstance(e, dict) and str(e.get("title", "")).strip() not in ("Material-Datenbank", "Spoolman DB", "Spoolman")]
+            kept.append({"type": "link", "title": "Material-Datenbank", "icon": "mdiDatabase", "href": f"http://{lan_ip}:{PORT}", "target": "_blank", "position": 100})
+            if h:
+                sm_href = f"http://{h}:{pt}" if pt else f"http://{h}"
+                kept.append({"type": "link", "title": "Spoolman DB", "icon": "mdiAdjust", "href": sm_href, "target": "_blank", "position": 101})
+            payload = json.dumps({"namespace": "mainsail", "key": "navigation", "value": {"entries": kept}}).encode("utf-8")
+            req = _ureq.Request(mr_base, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+            _ureq.urlopen(req, timeout=2)
     except Exception:
         pass
 
