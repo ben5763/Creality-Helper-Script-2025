@@ -53,6 +53,7 @@
         <option value="orca">Import OrcaSlicer File(s) (.json)...</option>
         <option value="orca_dir">Import Whole OrcaSlicer Folder...</option>
         <option value="orca_exp">Export Profiles to OrcaSlicer (.json)...</option>
+        <option value="bat_export">Download Windows Exporter (.bat)</option>
         <option value="backup">Download Full Database Backup (.json)</option>
       </select>
       <input id="orcaFile" type="file" accept=".json" multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''"><input id="orcaDir" type="file" webkitdirectory directory multiple style="display:none" onchange="openOrcaPreviewFromFiles(this.files);this.value=''">
@@ -138,6 +139,11 @@
       </select>
     </div>
     <div id="smStatus" style="font-size:12px;color:#aaa;margin-top:6px"></div>
+  </div>
+  <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px">
+    <label for="s_orca_path" style="display:block;font-size:12px;color:#ccc;font-weight:600;margin-bottom:6px">OrcaSlicer Custom Path (optional)</label>
+    <input id="s_orca_path" placeholder="z.B. C:\Users\Name\AppData\Roaming\OrcaSlicer\user\123456\filament" style="width:100%;box-sizing:border-box;font-size:12px">
+    <div style="font-size:11px;color:#9ca3af;margin-top:4px">Zielordner für Get_Orca_Filaments.bat (leer oder ungültig = Windows-Ordnerauswahl + Unterordner K1C_CFS_Filaments)</div>
   </div>
   <div style="margin:12px 0;padding:10px;background:#111;border:1px solid #333;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:10px">
     <label for="s_lang" style="font-size:12px;color:#ccc;font-weight:600">Language / Sprache</label>
@@ -245,6 +251,7 @@ function runAction(v){
   else if(v==='orca_dir')document.getElementById('orcaDir').click();
   else if(v==='orca_exp')openOrcaExportModal();
   else if(v==='bat')window.location.href='api/download_bat';
+  else if(v==='bat_export')window.location.href='api/download_export_bat';
   else if(v==='backup')window.location.href='api/export';
 }
 let SETTINGS={allow_cf:false,allow_edit_stock:false,spoolman_host:'',spoolman_port:7912,spoolman_mode:'manual'};
