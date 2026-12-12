@@ -91,7 +91,7 @@
     wb.style.cssText = "padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid " + (st.warn ? "rgba(234,179,8,.7)" : "rgba(255,255,255,.16)") + ";background:" + (st.warn ? "rgba(202,138,4,.3)" : "rgba(0,0,0,.25)") + ";color:inherit;";
     wb.onclick = function () { st.warn = !st.warn; bar(true); apply(); }; b.appendChild(wb);
     var cb = document.createElement("button"); cb.type = "button"; cb.textContent = "⚙"; cb.style.cssText = "padding:3px 8px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:inherit;"; cb.onclick = openMgr; b.appendChild(cb);
-    var cnt = document.createElement("span"); cnt.id = "k1c-cf-count"; cnt.style.cssText = "font-size:11px;opacity:.75;margin-left:auto;"; b.appendChild(cnt);
+    var cnt = document.createElement("span"); cnt.id = "k1c-cf-count"; cnt.style.cssText = "font-size:11px;opacity:.75;margin-left:auto;min-width:108px;text-align:right;white-space:nowrap;flex-shrink:0;"; b.appendChild(cnt);
     var body = box.querySelector(".v-card__text") || box;
     body.insertBefore(b, body.firstChild);
   }
