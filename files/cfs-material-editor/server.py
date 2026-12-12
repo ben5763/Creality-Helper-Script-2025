@@ -1116,8 +1116,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if p == "/api/download_export_bat":
             host = (self.headers.get("Host") or "").partition(":").__getitem__(0).strip() or "127.0.0.1"
+            from urllib.parse import parse_qs
+            ql = (parse_qs(urlparse(self.path).query).get("lang", [""])[0] or "").strip().lower()
+            sc = load_settings()
+            el = ql if ql and ql != "auto" else (str(sc.get("lang") or "").strip().lower() or "auto")
             with open(os.path.join(WEB_ROOT, "Get_Orca_Filaments.bat"), "r", encoding="utf-8") as f:
-                bat = f.read().replace("__IP__", host).replace("__ORCA_PATH__", str(load_settings().get("orca_path") or "").replace('"', '')).replace("\n", "\r\n").encode("utf-8")
+                bat = f.read().replace("__IP__", host).replace("__ORCA_PATH__", str(sc.get("orca_path") or "").replace('"', '')).replace("__LANG__", el).replace("\n", "\r\n").encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition", 'attachment; filename="Get_Orca_Filaments.bat"')
