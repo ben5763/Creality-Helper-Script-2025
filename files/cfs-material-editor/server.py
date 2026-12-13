@@ -598,7 +598,13 @@ def sync_to_spoolman(ids=None, body=None):
     sel = {str(x).strip() for x in (ids or [])}
     if not sel: return {"added": 0, "updated": 0}
     vendors = {str(v.get("name","")).strip().lower(): v.get("id") for v in _sm_req(u, "/vendor")}
-    exist_map = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()): f.get("id") for f in _sm_req(u, "/filament")}
+    sm_fils = _sm_req(u, "/filament")
+    exist_map = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()): f.get("id") for f in sm_fils}
+    id_map = {}
+    for _f in sm_fils:
+        _m = re.search(r"Creality DB ID:\s*([A-Za-z0-9_-]+)", str(_f.get("comment") or ""))
+        if _m and _f.get("id"):
+            id_map[_m.group(1)] = _f.get("id")
     added = updated = 0
     for it in load_db().get("result", {}).get("list", []):
         b, kv = it.get("base", {}), it.get("kvParam", {})
@@ -609,13 +615,14 @@ def sync_to_spoolman(ids=None, body=None):
         vid = vendors.get(br.lower()) or _sm_req(u, "/vendor", "POST", {"name": br}).get("id")
         vendors[br.lower()] = vid
         payload = {"name": nm, "vendor_id": vid, "material": _sm_material_type(b.get("meterialType"), nm), "density": float(b.get("density") or 1.24), "diameter": float(b.get("diameter") or 1.75), "weight": 1000, "spool_weight": 200, "settings_extruder_temp": int(float(kv.get("nozzle_temperature") or 210)), "settings_bed_temp": int(float(kv.get("textured_plate_temp") or 60)), "comment": f"Creality DB ID: {pid}"}
-        fid = exist_map.get((br.lower(), nm.lower()))
+        fid = id_map.get(pid) or exist_map.get((br.lower(), nm.lower()))
         if fid:
             _sm_req(u, f"/filament/{fid}", "PATCH", payload)
             updated += 1
         else:
             res_f = _sm_req(u, "/filament", "POST", payload)
             exist_map[(br.lower(), nm.lower())] = res_f.get("id")
+            id_map[pid] = res_f.get("id")
             added += 1
     try:
         key_to_pid = {}
