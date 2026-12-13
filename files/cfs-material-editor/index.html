@@ -438,7 +438,7 @@ async function loadSmPickList(){
     const r=await(await fetch('api/spoolman_filaments',{method:'POST',body:'{}'})).json();
     if(!r.ok||!r.items||!r.items.length)return;
     _SM_FIL_CACHE=r.items;
-    list.innerHTML=r.items.map((x,i)=>'<div onclick="applySmPick('+i+')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;color:#f3f4f6" onmouseover="this.style.background=\'#1e293b\'" onmouseout="this.style.background=\'transparent\'">'+_smSwatch(x.color)+'<span>'+x.brand+' · '+x.name+' <span style="color:#9ca3af">('+x.material+')</span></span></div>').join('');
+    list.innerHTML=r.items.map((x,i)=>'<div onclick="applySmPick('+i+')" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12.5px;color:#f3f4f6" onmouseover="this.style.background=\'#1e293b\'" onmouseout="this.style.background=\'transparent\'">'+_smSwatch(x.color)+'<span>'+x.brand+' · '+x.name+(x.color?' <span style="color:#6b7280">[#'+x.color.replace('#','').toUpperCase()+']</span>':'')+' <span style="color:#9ca3af">('+x.material+')</span></span></div>').join('');
     wrap.style.display='block';
   }catch(e){}
 }
