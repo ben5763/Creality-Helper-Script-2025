@@ -184,6 +184,10 @@
 <div id="modal" class="modal" onclick="if(event.target===this)closeM()">
   <div class="box">
     <h2 id="mTitle" style="margin:0">Edit Filament</h2>
+    <div id="f_sm_pick_wrap" style="display:none;margin-top:10px;padding:8px 10px;background:#111827;border:1px solid #374151;border-radius:8px">
+      <div style="font-size:11.5px;color:#93c5fd;font-weight:600;margin-bottom:4px">📥 Import from Spoolman (optional)</div>
+      <select id="f_sm_pick" onchange="applySmPick(this.value)" style="width:100%;padding:7px 10px;font-size:12.5px"><option value="">-- Select Spoolman filament to autofill --</option></select>
+    </div>
     <div id="f_cfs_warn" style="display:none;padding:8px 10px;border:1px solid #b45309;border-radius:6px;font-size:12px;line-height:1.4"></div>
     <div class="grid">
       <label>ID (Auto)<input id="f_id" placeholder="04303" readonly style="opacity:0.75;cursor:not-allowed"></label>
@@ -417,9 +421,37 @@ function _updateCfsWarn(mtype){
     box.textContent=(typeof tr==='function'?tr(msg):msg);
   } else { box.style.display='none'; }
 }
-function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);$('modal').classList.add('open')}
+let _SM_FIL_CACHE=[];
+async function loadSmPickList(){
+  const wrap=$('f_sm_pick_wrap'),sel=$('f_sm_pick');
+  if(!wrap||!sel)return;
+  wrap.style.display='none';
+  try{
+    const r=await(await fetch('api/spoolman_filaments',{method:'POST',body:'{}'})).json();
+    if(!r.ok||!r.items||!r.items.length)return;
+    _SM_FIL_CACHE=r.items;
+    sel.innerHTML='<option value="">-- Select Spoolman filament to autofill --</option>'+r.items.map((x,i)=>'<option value="'+i+'">'+x.brand+' · '+x.name+' ('+x.material+')</option>').join('');
+    wrap.style.display='block';
+  }catch(e){}
+}
+function applySmPick(idx){
+  if(idx===''||!_SM_FIL_CACHE[idx])return;
+  const x=_SM_FIL_CACHE[idx];
+  const selT=$('f_type');
+  const opts=Array.from(selT.options).map(o=>o.value);
+  const m=opts.find(v=>v.toLowerCase()===x.material.toLowerCase())||opts.find(v=>x.material.toLowerCase().startsWith(v.toLowerCase()))||'PLA';
+  selT.value=m;
+  $('f_id').value=_calcNextTypeId(m);
+  $('f_brand').value=x.brand;
+  $('f_name').value=x.name;
+  if(x.nozzle){$('f_noz').value=x.nozzle;$('f_nozi').value=x.nozzle;}
+  if(x.bed)$('f_bed').value=x.bed;
+  _updateCfsWarn(m);
+}
+function openNew(){$('mTitle').textContent='New Filament';$('f_id').value=_calcNextTypeId($('f_type').value);$('f_id').disabled=false;$('f_brand').value='';$('f_name').value='';_updateCfsWarn($('f_type').value);loadSmPickList();$('modal').classList.add('open')}
 function openEditById(id,clone){const x=ITEMS.find(i=>String(i.id)===String(id));if(x)openEdit(x,clone);}
 function openEdit(x,clone){
+  if($('f_sm_pick_wrap'))$('f_sm_pick_wrap').style.display='none';
   $('mTitle').textContent=clone?'Clone Filament':'Edit Filament';
   $('f_id').value=clone?_calcNextTypeId(x.type):x.id;$('f_id').disabled=!clone&&!x.custom;
   $('f_brand').value=x.brand;$('f_name').value=clone?x.name+' Copy':x.name;$('f_type').value=x.type;

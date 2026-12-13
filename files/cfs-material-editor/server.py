@@ -564,6 +564,25 @@ def _sm_req(u, path, method="GET", body=None):
         raw = resp.read().decode("utf-8")
         return json.loads(raw) if raw else {}
 
+def spoolman_fetch_filaments(body=None):
+    u = _sm_url(load_settings(), body)
+    out = []
+    for f in _sm_req(u, "/filament"):
+        br = str((f.get("vendor") or {}).get("name") or "Generic").strip()
+        nm = str(f.get("name") or "").strip()
+        if not nm: continue
+        out.append({
+            "id": f.get("id"),
+            "brand": br,
+            "name": nm,
+            "material": str(f.get("material") or "PLA").strip(),
+            "nozzle": f.get("settings_extruder_temp") or "",
+            "bed": f.get("settings_bed_temp") or "",
+            "comment": str(f.get("comment") or "")
+        })
+    out.sort(key=lambda x: (x["brand"].lower(), x["name"].lower()))
+    return out
+
 def spoolman_preview(body=None):
     u = _sm_url(load_settings(), body)
     exist = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()) for f in _sm_req(u, "/filament")}
@@ -1375,6 +1394,8 @@ class Handler(BaseHTTPRequestHandler):
             elif p == "/api/spoolman_test":
                 info = _sm_req(_sm_url(load_settings(), body), "/info")
                 self._send_json(200, {"ok": True, "version": info.get("version", "ok")})
+            elif p == "/api/spoolman_filaments":
+                self._send_json(200, {"ok": True, "items": spoolman_fetch_filaments(body)})
             elif p == "/api/spoolman_preview":
                 self._send_json(200, {"ok": True, "items": spoolman_preview(body)})
             elif p == "/api/spoolman_sync":
