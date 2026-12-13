@@ -430,7 +430,7 @@ async function loadSmPickList(){
     const r=await(await fetch('api/spoolman_filaments',{method:'POST',body:'{}'})).json();
     if(!r.ok||!r.items||!r.items.length)return;
     _SM_FIL_CACHE=r.items;
-    sel.innerHTML='<option value="">-- Select Spoolman filament to autofill --</option>'+r.items.map((x,i)=>'<option value="'+i+'">'+x.brand+' · '+x.name+(x.color?" [#"+x.color.replace(/^#/,"").toUpperCase()+"]":"")+" ("+(x.color?" [#"+x.color.replace("#","").toUpperCase()+"]":"")+" ("+x.material+")"/option>').join('');
+    sel.innerHTML='<option value="">-- Select Spoolman filament to autofill --</option>'+r.items.map((x,i)=>'<option value="'+i+'">'+x.brand+' - '+x.name+(x.color?' [#'+x.color.replace('#','').toUpperCase()+']':'')+' ('+x.material+')</option>').join('');
     wrap.style.display='block';
   }catch(e){}
 }
