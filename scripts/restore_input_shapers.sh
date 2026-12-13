@@ -223,8 +223,8 @@ function install_restore_input_shapers(){
         else
           echo -e "${red}Warning: no [resonance_tester] section in printer.cfg; skipping axis_x_use_y.${white}"
         fi
-        mkdir -p "${HS_CONFIG_FOLDER}"
-        if [ -f "${KLIPPER_EXTRAS_FOLDER}/gcode_shell_command.py" ] && [ -f "${HS_FILES_FOLDER}/improved-shapers/prepare_shaper_ram.sh" ]; then
+        mkdir -p "${HS_CONFIG_FOLDER}" "${HS_CONFIG_FOLDER}/graphs"
+        if [ -f "${KLIPPER_EXTRAS_FOLDER}/gcode_shell_command.py" ] && [ -f "${HS_FILES_FOLDER}/improved-shapers/scripts/generate_shaper_svg.py" ]; then
           cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
 [gcode_shell_command ris_prepare_ram]
 command: sh /usr/data/helper-script/files/improved-shapers/prepare_shaper_ram.sh
@@ -236,8 +236,13 @@ command: sh /usr/data/helper-script/files/improved-shapers/restore_shaper_ram.sh
 timeout: 15.0
 verbose: False
 
+[gcode_shell_command ris_make_graphs]
+command: sh -c 'mkdir -p /usr/data/printer_data/config/Helper-Script/graphs && ls /tmp/calibration_data_x_*.csv >/dev/null 2>&1 && python3 /usr/data/helper-script/files/improved-shapers/scripts/generate_shaper_svg.py "/tmp/calibration_data_x_*.csv" -o /usr/data/printer_data/config/Helper-Script/graphs/resonances_x.svg; ls /tmp/calibration_data_y_*.csv >/dev/null 2>&1 && python3 /usr/data/helper-script/files/improved-shapers/scripts/generate_shaper_svg.py "/tmp/calibration_data_y_*.csv" -o /usr/data/printer_data/config/Helper-Script/graphs/resonances_y.svg; chown -R creality:creality /usr/data/printer_data/config/Helper-Script/graphs'
+timeout: 25.0
+verbose: False
+
 [gcode_macro INPUT_SHAPER_CALIBRATE]
-description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview without saving)
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview + SVG graphs)
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -248,13 +253,15 @@ gcode:
   RUN_SHELL_COMMAND CMD=ris_prepare_ram
   SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
   M400
+  RUN_SHELL_COMMAND CMD=ris_make_graphs
+  RESPOND TYPE=command MSG="Resonance graphs saved to config/Helper-Script/graphs/"
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
   {% endif %}
   RUN_SHELL_COMMAND CMD=ris_restore_ram
 
 [gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
-description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep) and save configuration
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep), generate SVG graphs and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -265,6 +272,8 @@ gcode:
   RUN_SHELL_COMMAND CMD=ris_prepare_ram
   SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
   M400
+  RUN_SHELL_COMMAND CMD=ris_make_graphs
+  RESPOND TYPE=command MSG="Resonance graphs saved to config/Helper-Script/graphs/"
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
   {% endif %}
@@ -272,7 +281,7 @@ gcode:
   SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_X]
-description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep), update SVG graph and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -283,6 +292,8 @@ gcode:
   RUN_SHELL_COMMAND CMD=ris_prepare_ram
   SHAPER_CALIBRATE AXIS=X FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
   M400
+  RUN_SHELL_COMMAND CMD=ris_make_graphs
+  RESPOND TYPE=command MSG="Resonance graphs saved to config/Helper-Script/graphs/"
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
   {% endif %}
@@ -290,7 +301,7 @@ gcode:
   SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_Y]
-description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep), update SVG graph and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -301,6 +312,8 @@ gcode:
   RUN_SHELL_COMMAND CMD=ris_prepare_ram
   SHAPER_CALIBRATE AXIS=Y FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
   M400
+  RUN_SHELL_COMMAND CMD=ris_make_graphs
+  RESPOND TYPE=command MSG="Resonance graphs saved to config/Helper-Script/graphs/"
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
   {% endif %}
@@ -311,11 +324,17 @@ gcode:
 description: Save calibrated Input Shaper values to printer.cfg and restart Klipper
 gcode:
   SAVE_CONFIG
+
+[gcode_macro GENERATE_SHAPER_GRAPHS]
+description: Generate SVG resonance graphs from latest /tmp/calibration_data_*.csv files
+gcode:
+  RUN_SHELL_COMMAND CMD=ris_make_graphs
+  RESPOND TYPE=command MSG="Resonance graphs saved to config/Helper-Script/graphs/"
 EOF
         else
           cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
 [gcode_macro INPUT_SHAPER_CALIBRATE]
-description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview without saving)
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview + SVG graphs)
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -330,7 +349,7 @@ gcode:
   {% endif %}
 
 [gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
-description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep) and save configuration
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep), generate SVG graphs and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -346,7 +365,7 @@ gcode:
   SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_X]
-description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep), update SVG graph and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
@@ -362,7 +381,7 @@ gcode:
   SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_Y]
-description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep), update SVG graph and save
 gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
