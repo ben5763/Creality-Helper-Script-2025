@@ -933,6 +933,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if urlparse(self.path).path == "/api/ext_spool":
+            self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool()})
+            return
         if urlparse(self.path).path == "/cfs-gate/slots":
             try:
                 try:
@@ -1164,7 +1167,7 @@ class Handler(BaseHTTPRequestHandler):
             import shutil, gc
             sz = os.path.getsize(DB_PATH)
             self.send_response(200)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", "application/json"); self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Content-Disposition", 'attachment; filename="material_database.json"')
             self.send_header("Content-Length", str(sz))
@@ -1376,6 +1379,12 @@ class Handler(BaseHTTPRequestHandler):
                 _restart_nexusp_now()
                 self._send_json(200, {"ok": True, "status": "restarted"})
                 return
+            elif p == "/api/ext_spool":
+                cur = _load_ext_spool()
+                sid = int(body.get("spool_id") or 0)
+                st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0)}
+                _save_ext_spool(st)
+                self._send_json(200, {"ok": True, "ext_spool": st})
             elif p == "/api/settings":
                 s = save_settings(body.get("settings", body)); ensure_moonraker_spoolman(s); self._send_json(200, {"ok": True, "settings": s})
             elif p == "/api/spoolman_slots":
@@ -1495,6 +1504,32 @@ def _fetch_enriched_spools(cfg):
         sp["_hex"] = _cfs_color_to_hex(f.get("color_hex") or "")
         out.append(sp)
     return out
+
+EXT_SPOOL_FILE = "/usr/data/printer_data/database/ext_spool_state.json"
+def _load_ext_spool():
+    try:
+        if os.path.exists(EXT_SPOOL_FILE):
+            with open(EXT_SPOOL_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+    except Exception:
+        pass
+    return {"spool_id": 0, "brand": "", "type": "", "color": "", "rem_g": 0}
+
+def _save_ext_spool(st):
+    with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
+        json.dump(st, f)
+    sid = int(st.get("spool_id") or 0)
+    try:
+        cfg = load_settings()
+        u = _sm_url(cfg)
+        if sid > 0:
+            _sm_req(u, f"/spool/{sid}", "PATCH", {"location": "Externer Halter"})
+        else:
+            prev = int(st.get("prev_spool_id") or 0)
+            if prev > 0:
+                _sm_req(u, f"/spool/{prev}", "PATCH", {"location": "Regal"})
+    except Exception:
+        pass
 
 def get_spoolman_slots_state():
     cfg = load_settings()

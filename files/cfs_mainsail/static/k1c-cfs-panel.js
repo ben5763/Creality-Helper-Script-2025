@@ -411,12 +411,12 @@
     const hHasMat = hTypeRaw !== "" && hTypeRaw !== "NONE" && hTypeRaw !== "-1";
     const hColor = hHasMat ? normalizeColorHex(holderMat.color || (cachedHolder && cachedHolder.color)) : "";
     const hTemps = coerceTemperatureFields(holderMat);
-    const hPresent = lllSensorInstalled ? lllFilamentDetected : true;
+    const hStaged = !!(cachedHolder && Number(cachedHolder.spool_id) !== 0 && hHasMat); const hPresent = (lllSensorInstalled ? lllFilamentDetected : true) || hStaged;
     const anyCfsSelected = SLOT_LETTERS.some(function (l) {
       const d = defaults[String(boxId) + l] || defaults["1" + l];
       return d && d.selected;
     });
-    const hLoaded = hPresent && extFilamentDetected && !anyCfsSelected;
+    const hLoaded = (lllSensorInstalled ? lllFilamentDetected : extFilamentDetected) && !anyCfsSelected;
     const holderSlot = {
       slot: "EXT",
       display_label: "Spool Holder",
@@ -886,8 +886,16 @@
       purgeMaterials.forEach(function (entry) { if (purgeInputs[entry.type]) purgeInputs[entry.type].value = String(entry.def); });
     };
     actions.appendChild(resetBtn);
+    if (rfidReadOnly) {
+      colorInput.disabled = true;
+      colorOverlay.style.display = "none";
+      select.disabled = true;
+      vendorSelect.disabled = true;
+      nameSelect.disabled = true;
+      save.style.display = "none";
+    }
     actions.appendChild(cancel);
-    actions.appendChild(save);
+    if (!rfidReadOnly) actions.appendChild(save);
     card.appendChild(actions);
 
     modal.appendChild(card);
@@ -956,7 +964,7 @@
   let latestBoxInfoList = [];
   window.__k1cSmSlots = window.__k1cSmSlots || [];
   function computeSlotRemaining(slot) {
-    if (!slot || !slot.present || slot.is_holder) return null;
+    if (!slot || !slot.present) return null;
     var idx = (slot.material_index != null && slot.material_index !== "" && !isNaN(Number(slot.material_index)) && Number(slot.material_index) >= 0) ? Number(slot.material_index) : -1;
     if (idx < 0 || idx >= latestBoxInfoList.length) {
       var sm = String(slot.slot || slot.id || "").match(/([A-D])$/i);
@@ -991,12 +999,25 @@
       var smPct = Math.max(0, Math.min(100, Math.round((remG / initG) * 100)));
       return { pct: smPct, grams: remG, meters: null, totalMeters: null, hasRfid: false, source: "SM" };
     }
+    if (slot && slot.is_holder && Number(slot.remaining_weight) > 0) {
+      var hRemG = Math.max(0, Math.round(Number(slot.remaining_weight)));
+      var hPct = Math.max(0, Math.min(100, Math.round((hRemG / 1000) * 100)));
+      var hSrc = (Number(slot.spool_id) > 0) ? ("SM #" + Number(slot.spool_id)) : "RFID";
+      return { pct: hPct, grams: hRemG, meters: null, totalMeters: null, hasRfid: true, source: hSrc };
+    }
     return null;
   }
 
 
+  function isSlotRfid(slot) {
+    if (!slot || !slot.present) return false;
+    var r = String(slot.rfid == null ? "" : slot.rfid).trim().toLowerCase();
+    return r !== "" && r !== "0" && r !== "false" && r !== "none" && r !== "null";
+  }
+
   function openEditModal(slot) {
     closeModal();
+    const rfidReadOnly = isSlotRfid(slot);
 
     const modal = document.createElement("div");
     modal.id = MODAL_ID;
@@ -1011,7 +1032,7 @@
     head.className = "k1c-cfs-modal-head";
     const title = document.createElement("div");
     title.className = "k1c-cfs-modal-title";
-    title.textContent = slot.slot + " " + (window.__k1cI18n ? __k1cI18n.t("edit_material") : "Edit Material");
+    title.textContent = rfidReadOnly ? (slot.slot + " · RFID (Nur Ansicht)") : (slot.slot + " " + (window.__k1cI18n ? __k1cI18n.t("edit_material") : "Edit Material"));
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "k1c-cfs-cancel-btn";
@@ -1186,8 +1207,17 @@
         save
       );
     };
+    if (rfidReadOnly) {
+      colorInput.disabled = true;
+      colorOverlay.style.display = "none";
+      select.disabled = true;
+      vendorSelect.disabled = true;
+      nameSelect.disabled = true;
+      save.style.display = "none";
+      cancel.style.display = "none";
+    }
     actions.appendChild(cancel);
-    actions.appendChild(save);
+    if (!rfidReadOnly) actions.appendChild(save);
     card.appendChild(actions);
 
     modal.addEventListener("click", function (event) {
@@ -1607,7 +1637,7 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
     const hVendorRaw = String((cachedHolder && cachedHolder.vendor) || "").trim();
     const hHasMat = hTypeRaw !== "" && hTypeRaw !== "NONE" && hTypeRaw !== "-1";
     const hColor = hHasMat ? normalizeColorHex(cachedHolder && cachedHolder.color) : "";
-    const hPresent = lllSensorInstalled ? lllFilamentDetected : true;
+    const hStaged = !!(cachedHolder && Number(cachedHolder.spool_id) !== 0 && hHasMat); const hPresent = (lllSensorInstalled ? lllFilamentDetected : true) || hStaged;
     const anyCfsSelected = latestSlots.some(function (x) { return !x.is_holder && x.selected; });
     const hLoaded = hPresent && extFilamentDetected && !anyCfsSelected;
     return {
@@ -1615,12 +1645,14 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
       display_label: "Spool Holder",
       is_holder: true,
       box_id: 0,
-      material_index: 0,
+      material_index: -1,
       state: hPresent ? 1 : 0,
       status: hPresent ? (hHasMat ? "Ready" : "Loaded") : "Empty",
       present: hPresent,
       selected: hLoaded,
-      rfid: "",
+      rfid: hStaged ? "1" : "",
+      spool_id: (cachedHolder && Number(cachedHolder.spool_id) > 0) ? Number(cachedHolder.spool_id) : 0,
+      remaining_weight: (cachedHolder && Number(cachedHolder.rem_g) > 0) ? Number(cachedHolder.rem_g) : 0,
       type: hPresent ? (hHasMat ? hTypeRaw : "External") : "Empty",
       name: hHasMat ? hNameRaw : "",
       vendor: hVendorRaw,
@@ -1639,8 +1671,12 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
 
     let incoming = Array.isArray(slots) ? slots.slice() : [];
     if (!incoming.some(function (x) { return x && x.is_holder; })) {
-      const prevHolder = latestSlots.find(function (x) { return x && x.is_holder; });
-      incoming = [prevHolder || buildStandaloneHolderSlot()].concat(incoming);
+      incoming = [buildStandaloneHolderSlot()].concat(incoming);
+    } else {
+      var hBuilt = buildStandaloneHolderSlot();
+      incoming = incoming.map(function (x) {
+        return (x && x.is_holder) ? Object.assign({}, x, hBuilt, { slot: x.slot || "EXT", display_label: x.display_label || "Spool Holder" }) : x;
+      });
     }
     if (!connected) {
       incoming = incoming.map(function (x) {
@@ -1720,7 +1756,7 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
 
     latestSlots.forEach(function (slot) {
       const item = document.createElement("div");
-      item.className = "k1c-cfs-item" + (selectedSlot === slot.slot ? " active" : "") + (!slot.present ? " empty" : "");
+      const isHolderInactive = !!(slot.is_holder && slot.present && !slot.selected); item.className = "k1c-cfs-item" + ((selectedSlot === slot.slot && !isHolderInactive) ? " active" : "") + (!slot.present ? " empty" : ""); if (isHolderInactive) { item.style.opacity = "0.48"; item.style.filter = "saturate(0.75)"; }
       item.style.setProperty("--spool-color", normalizeColor(slot.color));
       if (slot.present) {
         item.onclick = function () {
@@ -1770,9 +1806,12 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "k1c-cfs-edit-inline";
-      edit.title = "Edit";
+      const rfidReadOnly = isSlotRfid(slot);
+      edit.title = rfidReadOnly ? "RFID (Nur Ansicht)" : "Edit";
       edit.disabled = !slot.present;
-      edit.appendChild(createSvgPath("M3 17.2v4.5h4.5l11-11.1-4.5-4.5L3 17.2zm18.7-10.3c.4-.4.4-1 0-1.4l-3.1-3.1c-.4-.4-1-.4-1.4 0l-2.2 2.2 4.5 4.5 2.2-2.2z"));
+      edit.appendChild(createSvgPath(rfidReadOnly
+        ? "M12 4.5C7 4.5 2.7 7.6 1 12c1.7 4.4 6 7.5 11 7.5s9.3-3.1 11-7.5c-1.7-4.4-6-7.5-11-7.5zM12 17c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5-2.2 5-5 5zm0-8c-1.7 0-3 1.3-3 3s1.3 3 3 3 3-1.3 3-3-1.3-3-3-3z"
+        : "M3 17.2v4.5h4.5l11-11.1-4.5-4.5L3 17.2zm18.7-10.3c.4-.4.4-1 0-1.4l-3.1-3.1c-.4-.4-1-.4-1.4 0l-2.2 2.2 4.5 4.5 2.2-2.2z"));
       edit.onclick = function (event) {
         event.stopPropagation();
         if (!slot.present) return;
@@ -1867,7 +1906,7 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
           if (!item.is_holder) return item;
           const hPresent = lllSensorInstalled ? lllFilamentDetected : true;
           const anyCfs = baseList.some(function (x) { return !x.is_holder && x.selected; });
-          const hLoaded = hPresent && extFilamentDetected && !anyCfs;
+          const hLoaded = (lllSensorInstalled ? lllFilamentDetected : extFilamentDetected) && !anyCfs;
           const knownType = (item.type && item.type !== "Empty" && item.type !== "External") ? item.type : cType;
           const hasMat = knownType !== "";
           return Object.assign({}, item, {
@@ -2786,5 +2825,24 @@ if (!window.__cfsHttpStartInterceptor) {
       card.style.opacity = (hidden && inEdit) ? "0.5" : "1";
     }
   }, 350);
-})();
 
+setInterval(function(){
+  try {
+    fetch(window.location.protocol + "//" + window.location.hostname + ":8088/api/ext_spool")
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        var es = d && d.ext_spool;
+        var nextStr = (es && Number(es.spool_id) !== 0 && es.type)
+          ? JSON.stringify({ spool_id: Number(es.spool_id), vendor: es.brand || "", type: es.type || "", color: es.color || "", rem_g: Number(es.rem_g || 0) })
+          : "";
+        var curStr = window.localStorage.getItem("k1c_cfs_holder_cache") || "";
+        if (nextStr !== curStr) {
+          if (nextStr) window.localStorage.setItem("k1c_cfs_holder_cache", nextStr);
+          else window.localStorage.removeItem("k1c_cfs_holder_cache");
+          if (typeof render === "function") render(latestSlots.filter(function(x){ return !x.is_holder; }), latestConnected);
+        }
+      }).catch(function(){});
+  } catch(e) {}
+}, 2500);
+
+})();
