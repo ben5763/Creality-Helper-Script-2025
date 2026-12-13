@@ -1276,6 +1276,7 @@
     dbBtn.title = "Open Material Database Editor";
     dbBtn.onclick = function () { openMaterialDbModal(); };
 
+  function trSg(k, fb) { return (window.__k1cI18n && window.__k1cI18n.t) ? window.__k1cI18n.t(k) : fb; }
   function openShaperGraphsModal() {
     var old = document.getElementById("k1c-shaper-modal"); if (old) old.remove();
     var ov = document.createElement("div"); ov.id = "k1c-shaper-modal";
@@ -1299,26 +1300,26 @@
       var yUrl = base + "resonances_y.svg?t=" + ts;
       box.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">' +
-          '<strong style="font-size:16px;">📈 Input Shaper Resonanz-Graphen (X / Y)</strong>' +
+          '<strong style="font-size:16px;">' + trSg("sg_title", "Input Shaper Resonance Graphs (X / Y)") + '</strong>' +
           '<div style="display:flex;gap:8px;">' +
-            '<button id="k1c-sg-ref" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;">🔄 Aktualisieren</button>' +
+            '<button id="k1c-sg-ref" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;">🔄 ' + trSg("sg_ref", "Refresh") + '</button>' +
             '<button id="k1c-sg-x" type="button" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer;">✕</button>' +
           '</div>' +
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px;">' +
           '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>X-Achse (resonances_x.svg)</strong><a href="' + xUrl + '" download="resonances_x.svg" style="color:#60a5fa;font-size:12px;">Download SVG ⬇</a></div>' +
-            '<div id="k1c-sg-slot-x"><div style="padding:24px;opacity:.7;text-align:center;">Lade resonances_x.svg...</div></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>' + trSg("sg_x", "X-Axis (resonances_x.svg)") + '</strong><a href="' + xUrl + '" download="resonances_x.svg" style="color:#60a5fa;font-size:12px;">' + trSg("sg_dl", "Download SVG ⬇") + '</a></div>' +
+            '<div id="k1c-sg-slot-x"><div style="padding:24px;opacity:.7;text-align:center;">' + trSg("sg_load_x", "Loading resonances_x.svg...") + '</div></div>' +
           '</div>' +
           '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>Y-Achse (resonances_y.svg)</strong><a href="' + yUrl + '" download="resonances_y.svg" style="color:#60a5fa;font-size:12px;">Download SVG ⬇</a></div>' +
-            '<div id="k1c-sg-slot-y"><div style="padding:24px;opacity:.7;text-align:center;">Lade resonances_y.svg...</div></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>' + trSg("sg_y", "Y-Axis (resonances_y.svg)") + '</strong><a href="' + yUrl + '" download="resonances_y.svg" style="color:#60a5fa;font-size:12px;">' + trSg("sg_dl", "Download SVG ⬇") + '</a></div>' +
+            '<div id="k1c-sg-slot-y"><div style="padding:24px;opacity:.7;text-align:center;">' + trSg("sg_load_y", "Loading resonances_y.svg...") + '</div></div>' +
           '</div>' +
         '</div>';
       box.querySelector("#k1c-sg-ref").onclick = render;
       box.querySelector("#k1c-sg-x").onclick = function () { ov.remove(); };
-      loadSvg(xUrl, "k1c-sg-slot-x", "Noch kein resonances_x.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.");
-      loadSvg(yUrl, "k1c-sg-slot-y", "Noch kein resonances_y.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.");
+      loadSvg(xUrl, "k1c-sg-slot-x", trSg("sg_empty_x", "No resonances_x.svg yet — run INPUT_SHAPER_CALIBRATE first."));
+      loadSvg(yUrl, "k1c-sg-slot-y", trSg("sg_empty_y", "No resonances_y.svg yet — run INPUT_SHAPER_CALIBRATE first."));
     }
     render();
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
@@ -1332,9 +1333,9 @@
     sgBtn.className = "k1c-cfs-action";
     sgBtn.appendChild(createSvgPath("M3 17l6-6 4 4 8-8v5h2V4h-8v2h5l-7 7-4-4-7 7z"));
     const sgText = document.createElement("span");
-    sgText.textContent = "Shaper";
+    sgText.textContent = trSg("sg_btn", "Shaper");
     sgBtn.appendChild(sgText);
-    sgBtn.title = "Input Shaper Resonanz-Graphen (X/Y)";
+    sgBtn.title = trSg("sg_title", "Input Shaper Resonance Graphs (X / Y)");
     sgBtn.style.display = "none";
     sgBtn.onclick = function () { openShaperGraphsModal(); };
     fetch(window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/restore_input_shapers.cfg").then(function (r) { if (r.ok) sgBtn.style.display = ""; }).catch(function () {});
