@@ -253,6 +253,24 @@ gcode:
   {% endif %}
   RUN_SHELL_COMMAND CMD=ris_restore_ram
 
+[gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep) and save configuration
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_prepare_ram
+  SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_restore_ram
+  SAVE_CONFIG
+
 [gcode_macro CALIBRATE_SHAPER_X]
 description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
 gcode:
@@ -310,6 +328,22 @@ gcode:
   {% if "temperature_fan main_board" in printer["configfile"].config %}
     SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
   {% endif %}
+
+[gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep) and save configuration
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_X]
 description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
