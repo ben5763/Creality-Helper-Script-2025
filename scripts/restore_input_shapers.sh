@@ -225,26 +225,27 @@ function install_restore_input_shapers(){
         fi
         mkdir -p "${HS_CONFIG_FOLDER}"
         cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
-[gcode_macro INPUT_SHAPER_CALIBRATE]
-description: Calibrate X and Y Input Shaper independently (preview results without saving)
+[gcode_macro CALIBRATE_SHAPER_X]
+description: Calibrate X-axis Input Shaper alone (low-RAM safe) and save configuration
 gcode:
   {% if "xyz" not in printer.toolhead.homed_axes %}
     G28
   {% endif %}
-  SHAPER_CALIBRATE
+  SHAPER_CALIBRATE AXIS=X
+  SAVE_CONFIG
+
+[gcode_macro CALIBRATE_SHAPER_Y]
+description: Calibrate Y-axis Input Shaper alone (low-RAM safe) and save configuration
+gcode:
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE AXIS=Y
+  SAVE_CONFIG
 
 [gcode_macro SAVE_INPUT_SHAPER]
 description: Save calibrated Input Shaper values to printer.cfg and restart Klipper
 gcode:
-  SAVE_CONFIG
-
-[gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
-description: Calibrate X and Y Input Shaper independently and save configuration
-gcode:
-  {% if "xyz" not in printer.toolhead.homed_axes %}
-    G28
-  {% endif %}
-  SHAPER_CALIBRATE
   SAVE_CONFIG
 EOF
         if ! grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
