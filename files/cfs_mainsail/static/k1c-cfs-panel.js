@@ -1310,6 +1310,10 @@
       fetch(url).then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (txt) {
         var el = box.querySelector("#" + slotId); if (!el) return;
         if (txt.indexOf("<svg") === -1) throw new Error();
+var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectre de résonance"],es:["Frecuencia (Hz)","Espectro de resonancia"],it:["Frequenza (Hz)","Spettro di risonanza"],nl:["Frequentie (Hz)","Resonantiespectrum"],pl:["Częstotliwość (Hz)","Widmo rezonansu"],pt:["Frequência (Hz)","Espectro de ressonância"],ru:["Частота (Гц)","Спектр резонанса"],zh:["频率 (Hz)","共振频谱"],ja:["周波数 (Hz)","共振スペクトル"],ko:["주파수 (Hz)","공진 스펙트럼"],cs:["Frekvence (Hz)","Rezonanční spektrum"],da:["Frekvens (Hz)","Resonansspektrum"],hu:["Frekvencia (Hz)","Rezonanciaspektrum"],nb:["Frekvens (Hz)","Resonansspektrum"],sv:["Frekvens (Hz)","Resonansspektrum"],tr:["Frekans (Hz)","Rezonans Spektrumu"],uk:["Частота (Гц)","Спектр резонансу"],ar:["التردد (Hz)","طيف الرنين"]};
+        var cl = window.__k1cPanelLang || (window.__k1cI18n && window.__k1cI18n.lang && window.__k1cI18n.lang()) || "en";
+        var trPair = SVG_L[cl];
+        if (trPair) txt = txt.replace("Frequency (Hz)", trPair[0]).replace("Resonance Spectrum", trPair[1]);
         el.innerHTML = txt.replace('xmlns="http://w3.org"', 'xmlns="http://w3.org"').replace("<svg ", '<svg viewBox="0 0 840 440" style="width:100%;height:auto;border-radius:6px;display:block;" ');
       }).catch(function () {
         var el = box.querySelector("#" + slotId);
