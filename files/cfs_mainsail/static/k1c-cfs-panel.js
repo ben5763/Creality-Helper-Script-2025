@@ -1275,7 +1275,55 @@
     dbBtn.appendChild(dbText);
     dbBtn.title = "Open Material Database Editor";
     dbBtn.onclick = function () { openMaterialDbModal(); };
+
+  function openShaperGraphsModal() {
+    var old = document.getElementById("k1c-shaper-modal"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "k1c-shaper-modal";
+    ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#1e1e24;color:#f3f4f6;border:1px solid rgba(255,255,255,.15);border-radius:12px;max-width:1180px;width:100%;max-height:92vh;overflow-y:auto;padding:16px;";
+    var base = window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/graphs/";
+    function render() {
+      var ts = Date.now();
+      var xUrl = base + "resonances_x.svg?t=" + ts;
+      var yUrl = base + "resonances_y.svg?t=" + ts;
+      box.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">' +
+          '<strong style="font-size:16px;">📈 Input Shaper Resonanz-Graphen (X / Y)</strong>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button id="k1c-sg-ref" type="button" style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;cursor:pointer;">🔄 Aktualisieren</button>' +
+            '<button id="k1c-sg-x" type="button" style="background:rgba(255,255,255,.1);color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer;">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px;">' +
+          '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>X-Achse (resonances_x.svg)</strong><a href="' + xUrl + '" target="_blank" style="color:#60a5fa;font-size:12px;">Vollbild / SVG ↗</a></div>' +
+            '<img src="' + xUrl + '" style="width:100%;height:auto;border-radius:6px;background:#fff;" onerror="this.outerHTML=\'<div style=padding:24px;opacity:.7;text-align:center>Noch kein resonances_x.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.</div>\'">' +
+          '</div>' +
+          '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>Y-Achse (resonances_y.svg)</strong><a href="' + yUrl + '" target="_blank" style="color:#60a5fa;font-size:12px;">Vollbild / SVG ↗</a></div>' +
+            '<img src="' + yUrl + '" style="width:100%;height:auto;border-radius:6px;background:#fff;" onerror="this.outerHTML=\'<div style=padding:24px;opacity:.7;text-align:center>Noch kein resonances_y.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.</div>\'">' +
+          '</div>' +
+        '</div>';
+      box.querySelector("#k1c-sg-ref").onclick = render;
+      box.querySelector("#k1c-sg-x").onclick = function () { ov.remove(); };
+    }
+    render();
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+  }
+
     dbBtnEl = dbBtn;
+    const sgBtn = document.createElement("button");
+    sgBtn.type = "button";
+    sgBtn.className = "k1c-cfs-action";
+    sgBtn.appendChild(createSvgPath("M3 17l6-6 4 4 8-8v5h2V4h-8v2h5l-7 7-4-4-7 7z"));
+    const sgText = document.createElement("span");
+    sgText.textContent = "Shaper";
+    sgBtn.appendChild(sgText);
+    sgBtn.title = "Input Shaper Resonanz-Graphen (X/Y)";
+    sgBtn.onclick = function () { openShaperGraphsModal(); };
 
     const mapBtn = document.createElement("button");
     mapBtn.type = "button";
