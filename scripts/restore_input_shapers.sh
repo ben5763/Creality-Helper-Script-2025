@@ -238,11 +238,7 @@ gcode:
   {% endif %}
 EOF
         if ! grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
-          if grep -q "^#\*# <---------------------- SAVE_CONFIG" "$PRINTER_CFG"; then
-            awk '/^#\*# <---------------------- SAVE_CONFIG/{print "[include Helper-Script/restore_input_shapers.cfg]\n"} {print}' "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
-          else
-            echo "[include Helper-Script/restore_input_shapers.cfg]" >> "$PRINTER_CFG"
-          fi
+          awk '/^# CreateDate:/{print; print "[include Helper-Script/restore_input_shapers.cfg]"; next} {print}' "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
         fi
         echo -e "Info: Restarting Klipper service..."
         restart_klipper

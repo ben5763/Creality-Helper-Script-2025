@@ -65,7 +65,7 @@ function install_octoeverywhere_remote(){
   chmod +x "/usr/data/oe-ram-guard/oe_remote_control.sh"
   cp -f "${HS_FILES_FOLDER}/octoeverywhere-remote-agent/oe_remote_control.cfg" "${HS_CONFIG_FOLDER}/oe_remote_control.cfg"
   if [ -f "$PRINTER_CFG" ] && ! grep -q "Helper-Script/oe_remote_control.cfg" "$PRINTER_CFG" 2>/dev/null; then
-    sed -i '1i [include Helper-Script/oe_remote_control.cfg]' "$PRINTER_CFG"
+    sed -i '/# CreateDate:/a [include Helper-Script/oe_remote_control.cfg]' "$PRINTER_CFG"
   fi
   cat << EOF > "${HS_CONFIG_FOLDER}/oe_remote.conf"
 OE_REMOTE_IP="${srv_ip}"
