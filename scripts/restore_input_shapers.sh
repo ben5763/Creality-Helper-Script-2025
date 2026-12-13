@@ -226,16 +226,21 @@ function install_restore_input_shapers(){
         mkdir -p "${HS_CONFIG_FOLDER}"
         cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
 [gcode_macro INPUT_SHAPER_CALIBRATE]
-description: Calibrate X and Y Input Shaper independently and save configuration
+description: Calibrate X and Y Input Shaper independently (preview results without saving)
 gcode:
-  {% set do_save = params.SAVE|default(1)|int %}
   {% if "xyz" not in printer.toolhead.homed_axes %}
     G28
   {% endif %}
   SHAPER_CALIBRATE
-  {% if do_save == 1 %}
-    SAVE_CONFIG
+
+[gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
+description: Calibrate X and Y Input Shaper independently and save configuration
+gcode:
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
   {% endif %}
+  SHAPER_CALIBRATE
+  SAVE_CONFIG
 EOF
         if ! grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
           awk '/^# CreateDate:/{print; print "[include Helper-Script/restore_input_shapers.cfg]"; next} {print}' "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
