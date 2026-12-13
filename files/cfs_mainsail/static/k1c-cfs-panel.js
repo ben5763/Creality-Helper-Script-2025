@@ -1283,6 +1283,16 @@
     var box = document.createElement("div");
     box.style.cssText = "background:#1e1e24;color:#f3f4f6;border:1px solid rgba(255,255,255,.15);border-radius:12px;max-width:1180px;width:100%;max-height:92vh;overflow-y:auto;padding:16px;";
     var base = window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/graphs/";
+    function loadSvg(url, slotId, emptyMsg) {
+      fetch(url).then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (txt) {
+        var el = box.querySelector("#" + slotId); if (!el) return;
+        var bUrl = URL.createObjectURL(new Blob([txt], { type: "image/svg+xml" }));
+        el.innerHTML = '<img src="' + bUrl + '" style="width:100%;height:auto;border-radius:6px;background:#fff;display:block;">';
+      }).catch(function () {
+        var el = box.querySelector("#" + slotId);
+        if (el) el.innerHTML = '<div style="padding:24px;opacity:.7;text-align:center;">' + emptyMsg + '</div>';
+      });
+    }
     function render() {
       var ts = Date.now();
       var xUrl = base + "resonances_x.svg?t=" + ts;
@@ -1297,16 +1307,18 @@
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:14px;">' +
           '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>X-Achse (resonances_x.svg)</strong><a href="' + xUrl + '" target="_blank" style="color:#60a5fa;font-size:12px;">Vollbild / SVG ↗</a></div>' +
-            '<img src="' + xUrl + '" style="width:100%;height:auto;border-radius:6px;background:#fff;" onerror="this.outerHTML=\'<div style=padding:24px;opacity:.7;text-align:center>Noch kein resonances_x.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.</div>\'">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>X-Achse (resonances_x.svg)</strong><a href="' + xUrl + '" download="resonances_x.svg" style="color:#60a5fa;font-size:12px;">Download SVG ⬇</a></div>' +
+            '<div id="k1c-sg-slot-x"><div style="padding:24px;opacity:.7;text-align:center;">Lade resonances_x.svg...</div></div>' +
           '</div>' +
           '<div style="background:#141418;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>Y-Achse (resonances_y.svg)</strong><a href="' + yUrl + '" target="_blank" style="color:#60a5fa;font-size:12px;">Vollbild / SVG ↗</a></div>' +
-            '<img src="' + yUrl + '" style="width:100%;height:auto;border-radius:6px;background:#fff;" onerror="this.outerHTML=\'<div style=padding:24px;opacity:.7;text-align:center>Noch kein resonances_y.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.</div>\'">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;"><strong>Y-Achse (resonances_y.svg)</strong><a href="' + yUrl + '" download="resonances_y.svg" style="color:#60a5fa;font-size:12px;">Download SVG ⬇</a></div>' +
+            '<div id="k1c-sg-slot-y"><div style="padding:24px;opacity:.7;text-align:center;">Lade resonances_y.svg...</div></div>' +
           '</div>' +
         '</div>';
       box.querySelector("#k1c-sg-ref").onclick = render;
       box.querySelector("#k1c-sg-x").onclick = function () { ov.remove(); };
+      loadSvg(xUrl, "k1c-sg-slot-x", "Noch kein resonances_x.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.");
+      loadSvg(yUrl, "k1c-sg-slot-y", "Noch kein resonances_y.svg vorhanden — erst INPUT_SHAPER_CALIBRATE ausführen.");
     }
     render();
     ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
