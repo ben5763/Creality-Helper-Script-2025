@@ -1323,7 +1323,9 @@
     sgText.textContent = "Shaper";
     sgBtn.appendChild(sgText);
     sgBtn.title = "Input Shaper Resonanz-Graphen (X/Y)";
+    sgBtn.style.display = "none";
     sgBtn.onclick = function () { openShaperGraphsModal(); };
+    fetch(window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/restore_input_shapers.cfg", { method: "HEAD" }).then(function (r) { if (r.ok) sgBtn.style.display = ""; }).catch(function () {});
 
     const mapBtn = document.createElement("button");
     mapBtn.type = "button";
@@ -1419,6 +1421,7 @@
     };
     controls.appendChild(configBtn);
     controls.appendChild(dbBtn);
+    controls.appendChild(sgBtn);
     const mapGroup = document.createElement("div");
     mapGroup.style.cssText = "display:flex;width:100%;align-items:stretch;border:1px solid rgba(255,255,255,0.16);border-radius:8px;overflow:hidden;background:rgba(255,255,255,0.03);";
     mapBtn.style.border = "none";
