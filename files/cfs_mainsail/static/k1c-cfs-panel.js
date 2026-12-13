@@ -1325,7 +1325,7 @@
     sgBtn.title = "Input Shaper Resonanz-Graphen (X/Y)";
     sgBtn.style.display = "none";
     sgBtn.onclick = function () { openShaperGraphsModal(); };
-    fetch(window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/restore_input_shapers.cfg", { method: "HEAD" }).then(function (r) { if (r.ok) sgBtn.style.display = ""; }).catch(function () {});
+    fetch(window.location.protocol + "//" + window.location.hostname + ":7125/server/files/config/Helper-Script/restore_input_shapers.cfg").then(function (r) { if (r.ok) sgBtn.style.display = ""; }).catch(function () {});
 
     const mapBtn = document.createElement("button");
     mapBtn.type = "button";
