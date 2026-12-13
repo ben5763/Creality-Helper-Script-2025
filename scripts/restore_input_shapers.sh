@@ -224,23 +224,69 @@ function install_restore_input_shapers(){
           echo -e "${red}Warning: no [resonance_tester] section in printer.cfg; skipping axis_x_use_y.${white}"
         fi
         mkdir -p "${HS_CONFIG_FOLDER}"
-        cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
-[gcode_macro CALIBRATE_SHAPER_X]
-description: Calibrate X-axis Input Shaper alone (low-RAM safe) and save configuration
+        if [ -f "${KLIPPER_EXTRAS_FOLDER}/gcode_shell_command.py" ] && [ -f "${HS_FILES_FOLDER}/improved-shapers/prepare_shaper_ram.sh" ]; then
+          cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
+[gcode_shell_command ris_prepare_ram]
+command: sh /usr/data/helper-script/files/improved-shapers/prepare_shaper_ram.sh
+timeout: 15.0
+verbose: False
+
+[gcode_shell_command ris_restore_ram]
+command: sh /usr/data/helper-script/files/improved-shapers/restore_shaper_ram.sh
+timeout: 15.0
+verbose: False
+
+[gcode_macro INPUT_SHAPER_CALIBRATE]
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview without saving)
 gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
   {% if "xyz" not in printer.toolhead.homed_axes %}
     G28
   {% endif %}
-  SHAPER_CALIBRATE AXIS=X
+  RUN_SHELL_COMMAND CMD=ris_prepare_ram
+  SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_restore_ram
+
+[gcode_macro CALIBRATE_SHAPER_X]
+description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_prepare_ram
+  SHAPER_CALIBRATE AXIS=X FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_restore_ram
   SAVE_CONFIG
 
 [gcode_macro CALIBRATE_SHAPER_Y]
-description: Calibrate Y-axis Input Shaper alone (low-RAM safe) and save configuration
+description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
 gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
   {% if "xyz" not in printer.toolhead.homed_axes %}
     G28
   {% endif %}
-  SHAPER_CALIBRATE AXIS=Y
+  RUN_SHELL_COMMAND CMD=ris_prepare_ram
+  SHAPER_CALIBRATE AXIS=Y FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  RUN_SHELL_COMMAND CMD=ris_restore_ram
   SAVE_CONFIG
 
 [gcode_macro SAVE_INPUT_SHAPER]
@@ -248,6 +294,61 @@ description: Save calibrated Input Shaper values to printer.cfg and restart Klip
 gcode:
   SAVE_CONFIG
 EOF
+        else
+          cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
+[gcode_macro INPUT_SHAPER_CALIBRATE]
+description: Calibrate X and Y Input Shaper (15-100Hz Low-RAM sweep, preview without saving)
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+
+[gcode_macro CALIBRATE_SHAPER_X]
+description: Calibrate X-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE AXIS=X FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  SAVE_CONFIG
+
+[gcode_macro CALIBRATE_SHAPER_Y]
+description: Calibrate Y-axis Input Shaper alone (15-100Hz Low-RAM sweep) and save
+gcode:
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=35
+  {% endif %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE AXIS=Y FREQ_START=15 FREQ_END=100 HZ_PER_SEC=2
+  M400
+  {% if "temperature_fan main_board" in printer["configfile"].config %}
+    SET_TEMPERATURE_FAN_TARGET TEMPERATURE_FAN=main_board TARGET=60
+  {% endif %}
+  SAVE_CONFIG
+
+[gcode_macro SAVE_INPUT_SHAPER]
+description: Save calibrated Input Shaper values to printer.cfg and restart Klipper
+gcode:
+  SAVE_CONFIG
+EOF
+        fi
         if ! grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
           awk '/^# CreateDate:/{print; print "[include Helper-Script/restore_input_shapers.cfg]"; next} {print}' "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
         fi
