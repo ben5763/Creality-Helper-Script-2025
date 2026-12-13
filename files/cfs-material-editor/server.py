@@ -1,3 +1,4 @@
+import re
 import threading
 
 import json, os, sqlite3, re as _re, urllib.request as _ureq, time
@@ -508,17 +509,35 @@ import glob
 APP_DB_PATHS = glob.glob("/usr/apps/etc/gui/resource/box/*CFS-C/material_database.json")
 SQL_DBS = ["/usr/data/printer_data/database/nexusp-sql.db", "/usr/data/printer_data/database/moonraker-sql.db"]
 
+def _cfs_item_allowed(b, st_cfg):
+    if b.get("cfs_allowed") is False:
+        return False
+    chk = f"{b.get('brand','')} {b.get('name','')} {b.get('meterialType','')}".upper()
+    if (not st_cfg.get("allow_cf")) and re.search(r'-(CF|GF)\b|CARBON|GLASS', chk):
+        return False
+    if (not st_cfg.get("allow_glow")) and ("GLOW" in chk):
+        return False
+    if (not st_cfg.get("allow_soft")) and re.search(r'\b(TPU|TPE)\b', chk):
+        return False
+    return True
+
 def sync_all_targets(data):
     import sqlite3
+    st_cfg = load_settings()
+    cfs_list = [it for it in data.get("result", {}).get("list", []) if _cfs_item_allowed(it.get("base", {}), st_cfg)]
+    cfs_payload = dict(data)
+    if isinstance(cfs_payload.get("result"), dict):
+        cfs_payload["result"] = dict(cfs_payload["result"], list=cfs_list)
     for ap in APP_DB_PATHS:
         if os.path.exists(ap):
             if not os.path.exists(ap + ".bak"):
                 shutil.copy2(ap, ap + ".bak")
-            shutil.copy2(DB_PATH, ap)
+            with open(ap, "w", encoding="utf-8") as af:
+                json.dump(cfs_payload, af, ensure_ascii=False, indent=2)
     brand_opts = {}
     mat_ids = {}
     brands = []
-    for item in data.get("result", {}).get("list", []):
+    for item in cfs_list:
         b, kv = item.get("base", {}), item.get("kvParam", {})
         pid, brand, name, mtype = str(b.get("id", "")), b.get("brand", ""), b.get("name", ""), b.get("meterialType", "")
         if not pid or not brand or not name or not mtype:
@@ -564,26 +583,6 @@ def _sm_req(u, path, method="GET", body=None):
         raw = resp.read().decode("utf-8")
         return json.loads(raw) if raw else {}
 
-def spoolman_fetch_filaments(body=None):
-    u = _sm_url(load_settings(), body)
-    out = []
-    for f in _sm_req(u, "/filament"):
-        br = str((f.get("vendor") or {}).get("name") or "Generic").strip()
-        nm = str(f.get("name") or "").strip()
-        if not nm: continue
-        out.append({
-            "id": f.get("id"),
-            "brand": br,
-            "name": nm,
-            "material": str(f.get("material") or "PLA").strip(),
-            "color": str(f.get("color_hex") or "").strip(),
-            "nozzle": f.get("settings_extruder_temp") or "",
-            "bed": f.get("settings_bed_temp") or "",
-            "comment": str(f.get("comment") or "")
-        })
-    out.sort(key=lambda x: (x["brand"].lower(), x["name"].lower()))
-    return out
-
 def spoolman_preview(body=None):
     u = _sm_url(load_settings(), body)
     exist = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()) for f in _sm_req(u, "/filament")}
@@ -618,13 +617,7 @@ def sync_to_spoolman(ids=None, body=None):
     sel = {str(x).strip() for x in (ids or [])}
     if not sel: return {"added": 0, "updated": 0}
     vendors = {str(v.get("name","")).strip().lower(): v.get("id") for v in _sm_req(u, "/vendor")}
-    sm_fils = _sm_req(u, "/filament")
-    exist_map = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()): f.get("id") for f in sm_fils}
-    id_map = {}
-    for _f in sm_fils:
-        _m = re.search(r"Creality DB ID:\s*([A-Za-z0-9_-]+)", str(_f.get("comment") or ""))
-        if _m and _f.get("id"):
-            id_map[_m.group(1)] = _f.get("id")
+    exist_map = {(str((f.get("vendor") or {}).get("name","")).strip().lower(), str(f.get("name","")).strip().lower()): f.get("id") for f in _sm_req(u, "/filament")}
     added = updated = 0
     for it in load_db().get("result", {}).get("list", []):
         b, kv = it.get("base", {}), it.get("kvParam", {})
@@ -635,14 +628,13 @@ def sync_to_spoolman(ids=None, body=None):
         vid = vendors.get(br.lower()) or _sm_req(u, "/vendor", "POST", {"name": br}).get("id")
         vendors[br.lower()] = vid
         payload = {"name": nm, "vendor_id": vid, "material": _sm_material_type(b.get("meterialType"), nm), "density": float(b.get("density") or 1.24), "diameter": float(b.get("diameter") or 1.75), "weight": 1000, "spool_weight": 200, "settings_extruder_temp": int(float(kv.get("nozzle_temperature") or 210)), "settings_bed_temp": int(float(kv.get("textured_plate_temp") or 60)), "comment": f"Creality DB ID: {pid}"}
-        fid = id_map.get(pid) or exist_map.get((br.lower(), nm.lower()))
+        fid = exist_map.get((br.lower(), nm.lower()))
         if fid:
             _sm_req(u, f"/filament/{fid}", "PATCH", payload)
             updated += 1
         else:
             res_f = _sm_req(u, "/filament", "POST", payload)
             exist_map[(br.lower(), nm.lower())] = res_f.get("id")
-            id_map[pid] = res_f.get("id")
             added += 1
     try:
         key_to_pid = {}
@@ -885,7 +877,8 @@ def save_settings(cfg):
     data.update(cfg or {})
     with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
-    _sync_spoolman_nav(data)
+    import threading
+    threading.Thread(target=lambda: (_sync_spoolman_nav(data), sync_all_targets(load_db())), daemon=True).start()
     return data
 
 def load_db():
@@ -1325,9 +1318,8 @@ class Handler(BaseHTTPRequestHandler):
                     raw_name = str(val(cfg, "name", "")).partition("@").__getitem__(0).strip()
                     inh = str(val(cfg, "inherits", "")).partition("@").__getitem__(0).strip()
                     probe = f"{val(cfg, 'filament_type', '')} {raw_name} {inh}".upper()
-                    if ("-CF" in probe or "-GF" in probe) and not allow_cf:
-                        skipped_cf.append(raw_name or inh or "CF/GF Filament")
-                        continue
+                    if False:
+                        pass
                     mtype = str(val(cfg, "filament_type", "")).strip()
                     if not mtype:
                         for cand in ("PLA-CF", "PETG-CF", "PA-CF", "ASA", "ABS", "PETG", "TPU", "PA", "PC", "PLA"):
@@ -1395,8 +1387,6 @@ class Handler(BaseHTTPRequestHandler):
             elif p == "/api/spoolman_test":
                 info = _sm_req(_sm_url(load_settings(), body), "/info")
                 self._send_json(200, {"ok": True, "version": info.get("version", "ok")})
-            elif p == "/api/spoolman_filaments":
-                self._send_json(200, {"ok": True, "items": spoolman_fetch_filaments(body)})
             elif p == "/api/spoolman_preview":
                 self._send_json(200, {"ok": True, "items": spoolman_preview(body)})
             elif p == "/api/spoolman_sync":
