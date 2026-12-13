@@ -86,5 +86,5 @@
     ar:{sg_btn:"Shaper",sg_title:"رسوم الرنين Input Shaper (X / Y)",sg_ref:"تحديث",sg_x:"محور X (resonances_x.svg)",sg_y:"محور Y (resonances_y.svg)",sg_dl:"تنزيل SVG ⬇",sg_empty_x:"لا يوجد resonances_x.svg بعد — شغّل INPUT_SHAPER_CALIBRATE أولاً.",sg_empty_y:"لا يوجد resonances_y.svg بعد — شغّل INPUT_SHAPER_CALIBRATE أولاً.",sg_load_x:"جارٍ تحميل resonances_x.svg...",sg_load_y:"جارٍ تحميل resonances_y.svg..."}
   };
   var prevT = window.__k1cI18n.t;
-  window.__k1cI18n.t = function(k) { var l = window.__k1cI18n.lang(); return (SG[l] && SG[l][k] !== undefined) ? SG[l][k] : ((SG.en[k] !== undefined) ? SG.en[k] : prevT(k)); };
+  window.__k1cI18n.t = function(k) { var l = (window.__k1cI18n.lang && window.__k1cI18n.lang()) || "en"; if (l === "en" && document.body && /KONSOLE|MASCHINE/.test(document.body.innerText || "")) l = "de"; return (SG[l] && SG[l][k] !== undefined) ? SG[l][k] : ((SG.en[k] !== undefined) ? SG.en[k] : prevT(k)); };
 })();
