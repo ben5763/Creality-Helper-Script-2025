@@ -105,6 +105,22 @@ install_cfs_integration() {
           fi
         fi
 
+        mkdir -p /usr/apps/etc/init.d
+        cat << 'EOF' > /usr/apps/etc/init.d/S99web_addon_guard
+#!/bin/sh
+case "$1" in
+  start)
+    sh /usr/data/helper-script/scripts/web_addon_guard.sh once
+    (sh /usr/data/helper-script/scripts/web_addon_guard.sh loop) >/dev/null 2>&1 &
+    ;;
+  stop)
+    pkill -f "web_addon_guard.sh loop" 2>/dev/null || true
+    ;;
+esac
+EOF
+        chmod +x /usr/apps/etc/init.d/S99web_addon_guard
+        /usr/apps/etc/init.d/S99web_addon_guard start >/dev/null 2>&1 || true
+
         ok_msg "CFS-C Dashboard Panel installed successfully!"
         echo "Info: Restarting Klipper service..."
         restart_klipper
@@ -191,6 +207,8 @@ remove_cfs_integration() {
 
   # Remove shared Klipper backend files only if NO frontend still uses the addon
   if [ ! -f "${HS_CONFIG_FOLDER}/.cfs_addon_mainsail" ] && [ ! -f "${HS_CONFIG_FOLDER}/.cfs_addon_fluidd" ]; then
+    /usr/apps/etc/init.d/S99web_addon_guard stop >/dev/null 2>&1 || true
+    rm -f /usr/apps/etc/init.d/S99web_addon_guard
     rm -f "$CFS_WEB_UI_TARGET_JS"
     rm -f "${KLIPPY_EXTRAS}/cfs_material_db.py"
     [ -f "${PRINTER_CFG}" ] && sed -i "/^\[cfs_material_db\]$/d" "${PRINTER_CFG}"
