@@ -233,6 +233,11 @@ gcode:
   {% endif %}
   SHAPER_CALIBRATE
 
+[gcode_macro SAVE_INPUT_SHAPER]
+description: Save calibrated Input Shaper values to printer.cfg and restart Klipper
+gcode:
+  SAVE_CONFIG
+
 [gcode_macro INPUT_SHAPER_CALIBRATE_SAVE]
 description: Calibrate X and Y Input Shaper independently and save configuration
 gcode:
