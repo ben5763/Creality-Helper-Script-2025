@@ -45,9 +45,32 @@ install_dxc_sensor() {
         # 3. INSERT THE NEW INCLUDE AT THE VERY TOP ON LINE 2
         sed -i "/^[[:space:]]*#[[:space:]]*CreateDate:.*/a $INCLUDE_LINE" "$PRINTER_CFG"
         
-        # 4. PRECISE DEACTIVATION (Insensitive to spaces at the beginning of a line)
-        sed -i 's|\[filament_switch_sensor filament_sensor\]|# [filament_switch_sensor filament_sensor]|g' "$PRINTER_CFG"
-        sed -i 's|switch_pin: !PD7|# switch_pin: !PD7|g' "$PRINTER_CFG"
+        # 4. SECTION-AWARE DEACTIVATION (Comments out entire stock filament_sensor block incl. pause_on_runout & runout_gcode)
+        python3 - "$PRINTER_CFG" << 'PYEOF'
+import sys
+cfg = sys.argv[1]
+lines = open(cfg, encoding="utf-8", errors="replace").readlines()
+out, in_sec = [], False
+for ln in lines:
+    st = ln.strip()
+    if st.startswith("[filament_switch_sensor filament_sensor]") or st.startswith("# [filament_switch_sensor filament_sensor]") or st.startswith("#[filament_switch_sensor filament_sensor]"):
+        in_sec = True
+        out.append(ln if ln.lstrip().startswith("#") else "# " + ln)
+        continue
+    if in_sec:
+        if st.startswith("[") or st.startswith("#*#"):
+            in_sec = False
+            out.append(ln)
+        elif st == "":
+            out.append(ln)
+        elif ln.lstrip().startswith("#"):
+            out.append(ln)
+        else:
+            out.append("# " + ln)
+        continue
+    out.append(ln)
+open(cfg, "w", encoding="utf-8").writelines(out)
+PYEOF
         
         echo "[OK] DXC Sensor successfully installed at the top of printer.cfg."
         echo "Info: Restarting Klipper service..."
@@ -69,14 +92,45 @@ remove_dxc_sensor() {
     remove_msg "DXC Filament Sensor" yn
     case "${yn}" in
       Y|y)
+        if grep -q "^\[include Helper-Script/cfs_lll_safety\.cfg\]" "$PRINTER_CFG" 2>/dev/null; then
+          error_msg "REMOVE LOCKED: FLY-LLL Plus Safety & Auto-Switch (PD7) is still active!"
+          echo -e "  Please uninstall FLY-LLL Plus (Option 16) first before removing DXC,"
+          echo -e "  otherwise pin PD7 would be claimed twice!"
+          echo
+          break
+        fi
         echo "=== Starte Deinstallation des DXC Filament Sensors ==="
         
         # 1. REMOVE DXC-INCLUDE
         sed -i '/\[include Helper-Script\/dxc_sensor.cfg\]/d' "$PRINTER_CFG"
         
-        # 2. RESTORE FACTORY SETTINGS (Remove the hash symbol directly in front of the text)
-        sed -i 's|#[[:space:]]*\[filament_switch_sensor filament_sensor\]|[filament_switch_sensor filament_sensor]|g' "$PRINTER_CFG"
-        sed -i 's|#[[:space:]]*switch_pin: !PD7|switch_pin: !PD7|g' "$PRINTER_CFG"
+        # 2. SECTION-AWARE RESTORE OF FACTORY filament_sensor BLOCK
+        python3 - "$PRINTER_CFG" << 'PYEOF'
+import sys, re
+cfg = sys.argv[1]
+lines = open(cfg, encoding="utf-8", errors="replace").readlines()
+out, in_sec = [], False
+for ln in lines:
+    st = ln.strip()
+    if re.match(r'^#\s*\[filament_switch_sensor filament_sensor\]', st):
+        in_sec = True
+        out.append(re.sub(r'^(\s*)#\s?', r'', ln, count=1))
+        continue
+    if in_sec:
+        if st.startswith("[") or st.startswith("#*#"):
+            in_sec = False
+            out.append(ln)
+        elif st == "":
+            in_sec = False
+            out.append(ln)
+        elif st.startswith("#"):
+            out.append(re.sub(r'^(\s*)#\s?', r'', ln, count=1))
+        else:
+            out.append(ln)
+        continue
+    out.append(ln)
+open(cfg, "w", encoding="utf-8").writelines(out)
+PYEOF
         
         # 3. DELETE FILE
         rm -f "$TARGET_FILE"
