@@ -1287,7 +1287,7 @@
       fetch(url).then(function (r) { if (!r.ok) throw new Error(); return r.text(); }).then(function (txt) {
         var el = box.querySelector("#" + slotId); if (!el) return;
         if (txt.indexOf("<svg") === -1) throw new Error();
-        el.innerHTML = txt.replace('xmlns="http://w3.org"', 'xmlns="http://w3.org"').replace("<svg ", '<svg style="width:100%;height:auto;border-radius:6px;display:block;" ');
+        el.innerHTML = txt.replace('xmlns="http://w3.org"', 'xmlns="http://w3.org"').replace("<svg ", '<svg viewBox="0 0 840 440" style="width:100%;height:auto;border-radius:6px;display:block;" ');
       }).catch(function () {
         var el = box.querySelector("#" + slotId);
         if (el) el.innerHTML = '<div style="padding:24px;opacity:.7;text-align:center;">' + emptyMsg + '</div>';
