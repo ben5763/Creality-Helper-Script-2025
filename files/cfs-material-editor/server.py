@@ -576,6 +576,7 @@ def spoolman_fetch_filaments(body=None):
             "brand": br,
             "name": nm,
             "material": str(f.get("material") or "PLA").strip(),
+            "color": str(f.get("color_hex") or "").strip(),
             "nozzle": f.get("settings_extruder_temp") or "",
             "bed": f.get("settings_bed_temp") or "",
             "comment": str(f.get("comment") or "")
