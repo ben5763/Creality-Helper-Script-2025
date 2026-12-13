@@ -223,6 +223,27 @@ function install_restore_input_shapers(){
         else
           echo -e "${red}Warning: no [resonance_tester] section in printer.cfg; skipping axis_x_use_y.${white}"
         fi
+        mkdir -p "${HS_CONFIG_FOLDER}"
+        cat << 'EOF' > "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
+[gcode_macro INPUT_SHAPER_CALIBRATE]
+description: Calibrate X and Y Input Shaper independently and save configuration
+gcode:
+  {% set do_save = params.SAVE|default(1)|int %}
+  {% if "xyz" not in printer.toolhead.homed_axes %}
+    G28
+  {% endif %}
+  SHAPER_CALIBRATE
+  {% if do_save == 1 %}
+    SAVE_CONFIG
+  {% endif %}
+EOF
+        if ! grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
+          if grep -q "^#\*# <---------------------- SAVE_CONFIG" "$PRINTER_CFG"; then
+            awk '/^#\*# <---------------------- SAVE_CONFIG/{print "[include Helper-Script/restore_input_shapers.cfg]\n"} {print}' "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
+          else
+            echo "[include Helper-Script/restore_input_shapers.cfg]" >> "$PRINTER_CFG"
+          fi
+        fi
         echo -e "Info: Restarting Klipper service..."
         restart_klipper
         ok_msg "Restore Input Shapers has been installed successfully!"
@@ -250,6 +271,10 @@ function remove_restore_input_shapers(){
       Y|y)
         echo -e "${white}"
         echo -e "Info: Removing restored shaper definitions (Creality's shaper_defs.pyc takes over again)..."
+        rm -f "${HS_CONFIG_FOLDER}/restore_input_shapers.cfg"
+        if grep -qF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG"; then
+          grep -vF "[include Helper-Script/restore_input_shapers.cfg]" "$PRINTER_CFG" > "$PRINTER_CFG.hs_tmp" && cat "$PRINTER_CFG.hs_tmp" > "$PRINTER_CFG" && rm -f "$PRINTER_CFG.hs_tmp"
+        fi
         rm -f "$SHAPER_DEFS_FILE"
         rm -f "$KLIPPER_EXTRAS_FOLDER"/__pycache__/shaper_defs.*pyc 2>/dev/null || true
         recal=""

@@ -20,7 +20,7 @@ This guide explains every option across all menus of **Creality Helper Script 20
 * **`3` — `Mainsail`:** Installs the Mainsail web interface (accessible on port `4409` and proxied on port `80` / OrcaSlicer *Device* tab).
 * **`4` — `Entware`:** Installs the Entware package manager (`/opt`) for additional Linux CLI utilities.
 * **`5` — `Klipper Gcode Shell Command`:** Enables `[gcode_shell_command]` in Klipper so macros can execute shell scripts.
-* **`6` — `Restore Input Shapers`:** Restores full `[input_shaper]` calibration (`SHAPER_CALIBRATE`) and resonance shaping support.
+* **`6` — `Restore Input Shapers (adds `INPUT_SHAPER_CALIBRATE` macro)`:** Restores full `[input_shaper]` calibration (`SHAPER_CALIBRATE`) and resonance shaping support.
 * **`7` — `Extended Gcode Params`:** Adds `[extended_gcode_params]` for extended slicer/macro compatibility.
 * **`8` — `Toolhead Filament Sensor (DXC / Extruder)`:** Configures a direct toolhead filament runout/presence sensor (e.g., Phaetus DXC extruder on `PD7`).
 * **`9` — `CFS-C Universal Purge Speed Fix` *(CFS-C)*:** Optimizes `box_control.pyc` filament purge speeds during multicolor toolchanges.
