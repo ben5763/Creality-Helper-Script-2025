@@ -1385,7 +1385,7 @@ class Handler(BaseHTTPRequestHandler):
                 if sid == 0 and int(cur.get("spool_id") or 0) != 0 and _is_lll_plus_detected():
                     self._send_json(200, {"ok": True, "ext_spool": cur, "held_by_lll": True})
                 else:
-                    st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0)}
+                    st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0), "updated_at": time.time() if sid > 0 else 0}
                     _save_ext_spool(st)
                     self._send_json(200, {"ok": True, "ext_spool": st})
             elif p == "/api/settings":
@@ -1650,13 +1650,42 @@ def _sync_spool_locations(cfg, st_now, raw_spools, last_loc):
     except Exception:
         pass
 
+EXT_SPOOL_TIMEOUT = 25.0
+def _check_ext_spool_expiry(lll_det, lll_off_since):
+    st = _load_ext_spool()
+    sid = int(st.get("spool_id") or 0)
+    if sid <= 0:
+        return
+    if lll_det:
+        if float(st.get("updated_at") or 0) != 0:
+            st["updated_at"] = time.time()
+            with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
+                json.dump(st, f)
+        return
+    ref_t = max(float(st.get("updated_at") or 0), float(lll_off_since or 0))
+    if ref_t <= 0:
+        st["updated_at"] = time.time()
+        with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
+            json.dump(st, f)
+        return
+    if (time.time() - ref_t) >= EXT_SPOOL_TIMEOUT:
+        _save_ext_spool({"spool_id": 0, "prev_spool_id": sid, "brand": "", "type": "", "color": "", "rem_g": 0, "updated_at": 0})
+
 def _start_spoolman_slot_watcher():
     def _w():
-        ls, lm, lo, last_loc = None, None, False, {}
+        ls, lm, lo, last_loc, lll_was_on, lll_off_since = None, None, False, {}, False, 0.0
         while True:
             try:
                 if _get_auto_restart_queued() and not _is_printer_busy():
                     _restart_nexusp_now()
+                lll_now = _is_lll_plus_detected()
+                if lll_now:
+                    lll_was_on = True
+                    lll_off_since = 0.0
+                elif lll_was_on:
+                    lll_was_on = False
+                    lll_off_since = time.time()
+                _check_ext_spool_expiry(lll_now, lll_off_since)
                 cfg = load_settings()
                 smap = cfg.get("spoolman_slot_map") or {}
                 if cfg.get("spoolman_host"):
