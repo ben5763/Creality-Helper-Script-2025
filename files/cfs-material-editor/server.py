@@ -1167,7 +1167,7 @@ class Handler(BaseHTTPRequestHandler):
             import shutil, gc
             sz = os.path.getsize(DB_PATH)
             self.send_response(200)
-            self.send_header("Content-Type", "application/json"); self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Type", "application/json")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Content-Disposition", 'attachment; filename="material_database.json"')
             self.send_header("Content-Length", str(sz))
