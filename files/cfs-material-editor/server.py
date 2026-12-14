@@ -1382,9 +1382,12 @@ class Handler(BaseHTTPRequestHandler):
             elif p == "/api/ext_spool":
                 cur = _load_ext_spool()
                 sid = int(body.get("spool_id") or 0)
-                st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0)}
-                _save_ext_spool(st)
-                self._send_json(200, {"ok": True, "ext_spool": st})
+                if sid == 0 and int(cur.get("spool_id") or 0) != 0 and _is_lll_plus_detected():
+                    self._send_json(200, {"ok": True, "ext_spool": cur, "held_by_lll": True})
+                else:
+                    st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0)}
+                    _save_ext_spool(st)
+                    self._send_json(200, {"ok": True, "ext_spool": st})
             elif p == "/api/settings":
                 s = save_settings(body.get("settings", body)); ensure_moonraker_spoolman(s); self._send_json(200, {"ok": True, "settings": s})
             elif p == "/api/spoolman_slots":
@@ -1514,6 +1517,18 @@ def _load_ext_spool():
     except Exception:
         pass
     return {"spool_id": 0, "brand": "", "type": "", "color": "", "rem_g": 0}
+
+def _is_lll_plus_detected():
+    for port in (7126, 7125):
+        try:
+            qr = _ureq.urlopen(f"http://127.0.0.1:{port}/printer/objects/query?filament_switch_sensor%20lll_plus_sensor", timeout=1.5)
+            qd = json.loads(qr.read().decode("utf-8", "ignore"))
+            st = (((qd.get("result") or {}).get("status") or {}).get("filament_switch_sensor lll_plus_sensor") or {})
+            if "filament_detected" in st:
+                return bool(st.get("filament_detected"))
+        except Exception:
+            pass
+    return False
 
 def _save_ext_spool(st):
     with open(EXT_SPOOL_FILE, "w", encoding="utf-8") as f:
@@ -1648,8 +1663,11 @@ def _start_spoolman_slot_watcher():
                     on = bool(spoolman_online_status(cfg).get("online"))
                     if on and not lo: _flush_q(cfg)
                     lo = on
-                    sl = _active_slot()
-                    tid = int(smap[sl]) if sl and str(smap.get(sl,"")).isdigit() else None
+                    lll_det = _is_lll_plus_detected()
+                    ext_st = _load_ext_spool()
+                    ext_sid = int(ext_st.get("spool_id") or 0)
+                    sl = None if lll_det else _active_slot()
+                    tid = ext_sid if (lll_det and ext_sid > 0) else (int(smap[sl]) if sl and str(smap.get(sl,"")).isdigit() else None)
                     if on:
                         st_now = get_spoolman_slots_state()
                         if sl and not tid:
@@ -1660,10 +1678,11 @@ def _start_spoolman_slot_watcher():
                             _sync_spool_locations(cfg, st_now, _fetch_enriched_spools(cfg), last_loc)
                         except Exception:
                             pass
-                    if tid and tid != ls:
-                        r = _ureq.Request("http://localhost:7126/server/spoolman/spool_id", data=json.dumps({"spool_id": tid}).encode(), method="POST")
+                    if tid != ls:
+                        r = _ureq.Request("http://localhost:7126/server/spoolman/spool_id", data=json.dumps({"spool_id": tid if tid else None}).encode(), method="POST")
                         r.add_header("Content-Type", "application/json")
                         _ureq.urlopen(r, timeout=3).read()
+                        ls = tid
                         ls = tid
                     ps = json.loads(_ureq.urlopen("http://localhost:7126/printer/objects/query?print_stats", timeout=2).read()).get("result",{}).get("status",{}).get("print_stats",{})
                     cm = float(ps.get("filament_used") or 0)
