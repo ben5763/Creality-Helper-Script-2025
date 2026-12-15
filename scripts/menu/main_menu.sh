@@ -62,6 +62,13 @@ function main_menu_ui() {
   main_menu_option '5' '[Tools]' 'Menu'
   main_menu_option '6' '[Information]' 'Menu'
   main_menu_option '7' '[System]' 'Menu'
+  local pending_mods
+  pending_mods=$(get_pending_module_updates_count 2>/dev/null || echo "0")
+  if [ "$pending_mods" -gt 0 ]; then
+    main_menu_option '8' '[Update Modules]' "Menu (${green}${pending_mods} available${white})"
+  else
+    main_menu_option '8' '[Update Modules]' 'Menu'
+  fi
   hr
   inner_line
   hr
@@ -137,7 +144,7 @@ function main_menu() {
            cur_br=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")
            upstream_ref="origin/${cur_br}"
          fi
-         if git -c http.sslVerify=false fetch --all --prune && git reset --hard "$upstream_ref"; then
+         if git -c http.sslVerify=false fetch --all --prune && record_pending_module_updates "$upstream_ref" && git reset --hard "$upstream_ref"; then
            ok_msg "Helper-Script updated successfully! Reloading..."
            sleep 1
            exec "${HELPER_SCRIPT_FOLDER}/helper.sh"

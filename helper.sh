@@ -45,24 +45,31 @@ ensure_factory_baseline
 
 function update_helper_script() {
   echo -e "${white}"
-  echo -e "Info: Updating Creality Helper Script..."
+  echo -e "Info: Checking changed modules & updating Creality Helper Script..."
   cd "${HELPER_SCRIPT_FOLDER}"
-  git reset --hard && git pull
+  upstream_ref=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
+  git -c http.sslVerify=false fetch --all --prune >/dev/null 2>&1 || true
+  record_pending_module_updates "$upstream_ref" || true
+  git reset --hard "$upstream_ref"
   ok_msg "Creality Helper Script has been updated!"
-  echo -e "   ${green}Please restart script to load the new version.${white}"
-  echo
-  exit 0
+  pending_cnt=$(get_pending_module_updates_count)
+  if [ "$pending_cnt" -gt 0 ]; then
+    echo -e "   ${yellow}Note: ${pending_cnt} installed module(s) have updates ready in [8. Update Modules].${white}"
+  fi
+  echo -e "   ${green}Reloading script...${white}"
+  sleep 1
+  exec "${HELPER_SCRIPT_FOLDER}/helper.sh"
 }
 
 function update_available() {
   [[ ! -d "${HELPER_SCRIPT_FOLDER}/.git" ]] && return
-  local remote current
+  local remote current upstream_ref
   cd "${HELPER_SCRIPT_FOLDER}"
-  ! git branch -a | grep -q "\* main" && return
-  git fetch -q > /dev/null 2>&1
-  remote=$(git rev-parse --short=8 FETCH_HEAD)
-  current=$(git rev-parse --short=8 HEAD)
-  if [[ ${remote} != "${current}" ]]; then
+  upstream_ref=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
+  git -c http.sslVerify=false fetch --all --prune > /dev/null 2>&1 || return
+  remote=$(git rev-parse --short=8 "$upstream_ref" 2>/dev/null || true)
+  current=$(git rev-parse --short=8 HEAD 2>/dev/null || true)
+  if [[ -n "$remote" && "${remote}" != "${current}" ]]; then
     echo "true"
   fi
 }
@@ -127,5 +134,5 @@ set_permissions
 # Repairs an existing /opt/etc/opkg.conf still pointing at the retired feed
 # host. Must not be able to fail the script -- this is the recovery tool.
 migrate_entware_feed_host || true
-# update_menu
+update_menu
 main_menu
