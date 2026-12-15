@@ -135,10 +135,20 @@ function main_menu() {
          clear
          system_menu
          clear; main_menu_ui ;;
+      8)
+         clear
+         update_modules_menu
+         clear; main_menu_ui ;;
       U|u)
          clear
-         echo -e " ${cyan}Checking for Helper-Script updates...${white}"
          cd "${HELPER_SCRIPT_FOLDER}"
+         if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+           error_msg "DEV-GUARD: Uncommitted local changes detected in ${HELPER_SCRIPT_FOLDER}!"
+           echo -e " ${yellow}Update aborted to protect your local work. Commit & push first!${white}"
+           echo -e "\n${yellow} Press Enter to return to the menu...${white}" && read -r _
+           clear; main_menu_ui; continue
+         fi
+         echo -e " ${cyan}Checking for Helper-Script updates...${white}"
          upstream_ref=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || true)
          if [ -z "$upstream_ref" ]; then
            cur_br=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "main")

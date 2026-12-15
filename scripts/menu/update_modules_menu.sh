@@ -7,7 +7,6 @@ PRESERVE_TMP="/tmp/hs_module_updater_preserve"
 
 get_all_modules_list() {
   cat << 'MODS'
-cfs_mainsail_git:CFS Mainsail Integration Repo (/usr/data/creality-cfs-mainsail-integration)
 cfs_material_editor:CFS-C Material Database Editor (port 8088)
 cfs_mainsail:CFS-C Dashboard Panel (Mainsail / Fluidd)
 cfs_filament_guard:CFS-C Pre-Print Filament Guard
@@ -36,7 +35,6 @@ MODS
 
 is_module_installed() {
   case "$1" in
-    cfs_mainsail_git) [ -d "/usr/data/creality-cfs-mainsail-integration/.git" ] ;;
     cfs_material_editor) [ -d "$CFS_MAT_EDITOR_DEST_FOLDER" ] || [ -f "$CFS_MAT_EDITOR_SVC" ] ;;
     cfs_mainsail) [ -f "${HS_CONFIG_FOLDER}/.cfs_addon_mainsail" ] || [ -f "${HS_CONFIG_FOLDER}/.cfs_addon_fluidd" ] || [ -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" ] || [ -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" ] ;;
     cfs_filament_guard) [ -f "${KLIPPER_EXTRAS_FOLDER}/cfs_filament_guard.py" ] || grep -q "cfs_filament_guard" "$PRINTER_CFG" 2>/dev/null ;;
@@ -107,19 +105,9 @@ record_pending_module_updates() {
 
     if is_module_installed "$mod_id"; then
       changed=0
-      if [ "$mod_id" = "cfs_mainsail_git" ]; then
-        if [ -d "/usr/data/creality-cfs-mainsail-integration/.git" ]; then
-          git -C "/usr/data/creality-cfs-mainsail-integration" -c http.sslVerify=false fetch --all --prune >/dev/null 2>&1 || true
-          sub_up=$(git -C "/usr/data/creality-cfs-mainsail-integration" rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
-          if ! git -C "/usr/data/creality-cfs-mainsail-integration" diff --quiet HEAD "$sub_up" 2>/dev/null; then
-            changed=1
-          fi
-        fi
-      else
-        paths=$(get_module_paths "$mod_id")
-        if [ -n "$paths" ] && ! git -C "${HELPER_SCRIPT_FOLDER}" diff --quiet HEAD "$upstream_ref" -- $paths 2>/dev/null; then
-          changed=1
-        fi
+      paths=$(get_module_paths "$mod_id")
+      if [ -n "$paths" ] && ! git -C "${HELPER_SCRIPT_FOLDER}" diff --quiet HEAD "$upstream_ref" -- $paths 2>/dev/null; then
+        changed=1
       fi
 
       if [ "$changed" -eq 1 ]; then
@@ -128,18 +116,6 @@ record_pending_module_updates() {
     fi
   done
   IFS="$OLD_IFS"
-}
-
-refresh_standalone_repo_status() {
-  if [ -d "/usr/data/creality-cfs-mainsail-integration/.git" ] && is_module_installed "cfs_mainsail_git"; then
-    local sub_up
-    sub_up=$(git -C "/usr/data/creality-cfs-mainsail-integration" rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
-    if ! git -C "/usr/data/creality-cfs-mainsail-integration" diff --quiet HEAD "$sub_up" 2>/dev/null; then
-      mkdir -p "${HS_CONFIG_FOLDER}"
-      touch "$PENDING_UPDATES_FILE"
-      grep -qx "cfs_mainsail_git" "$PENDING_UPDATES_FILE" 2>/dev/null || echo "cfs_mainsail_git" >> "$PENDING_UPDATES_FILE"
-    fi
-  fi
 }
 
 get_pending_module_updates_count() {
@@ -197,19 +173,6 @@ install_single_module_update() {
   backup_user_configs
 
   case "$mod" in
-    cfs_mainsail_git)
-      cd "/usr/data/creality-cfs-mainsail-integration"
-      if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then
-        restore_user_configs
-        error_msg "Uncommitted local changes in /usr/data/creality-cfs-mainsail-integration!"
-        echo -e " ${yellow}Please commit or stash your local changes before updating this repo.${white}"
-        return 1
-      fi
-      local up_ref
-      up_ref=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
-      git -c http.sslVerify=false fetch --all --prune && git reset --hard "$up_ref"
-      ok_msg "Standalone repo creality-cfs-mainsail-integration updated!"
-      ;;
     cfs_material_editor)
       mkdir -p "$CFS_MAT_EDITOR_DEST_FOLDER"
       cp -f "$CFS_MAT_EDITOR_SOURCE_FOLDER/server.py" "$CFS_MAT_EDITOR_DEST_FOLDER/server.py"
@@ -369,16 +332,14 @@ install_single_module_update() {
 }
 
 function update_modules_menu() {
-  refresh_standalone_repo_status
-
   while true; do
     clear
     top_line
     title "• CREALITY $(script_title) •" "${blue}"
     title '[ UPDATE MODULES MENU ]' "${yellow}"
     inner_line
-    echo -e " │ ${cyan}Only installed modules with new repository changes are shown. ${white}│"
-    echo -e " │ ${cyan}User settings & material_database.json remain untouched.      ${white}│"
+    echo -e " │ ${cyan}Only installed modules with new repository changes are shown.  ${white}│"
+    echo -e " │ ${cyan}User settings & material_database.json remain untouched.       ${white}│"
     hr
 
     local idx=0
@@ -404,7 +365,7 @@ function update_modules_menu() {
     fi
 
     if [ "$idx" -eq 0 ]; then
-      echo -e " │  ${green}All installed modules are up to date! No pending updates.   ${white}│"
+      echo -e " │  ${green}All installed modules are up to date! No pending updates.     ${white}│"
     fi
 
     hr

@@ -45,8 +45,14 @@ ensure_factory_baseline
 
 function update_helper_script() {
   echo -e "${white}"
-  echo -e "Info: Checking changed modules & updating Creality Helper Script..."
   cd "${HELPER_SCRIPT_FOLDER}"
+  if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+    error_msg "DEV-GUARD: Uncommitted local changes detected in ${HELPER_SCRIPT_FOLDER}!"
+    echo -e "   ${yellow}Update aborted to protect your local work. Commit & push first!${white}"
+    echo
+    return 1
+  fi
+  echo -e "Info: Checking changed modules & updating Creality Helper Script..."
   upstream_ref=$(git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || echo "origin/main")
   git -c http.sslVerify=false fetch --all --prune >/dev/null 2>&1 || true
   record_pending_module_updates "$upstream_ref" || true
