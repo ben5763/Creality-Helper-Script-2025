@@ -932,9 +932,16 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
     def do_GET(self):
         if urlparse(self.path).path == "/api/ext_spool":
-            self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool()})
+            self._send_json(200, {"ok": True, "ext_spool": _load_ext_spool(), "cfs_slots": _load_cfs_box_slots()})
             return
         if urlparse(self.path).path == "/cfs-gate/slots":
             try:
@@ -1385,7 +1392,7 @@ class Handler(BaseHTTPRequestHandler):
                 if sid == 0 and int(cur.get("spool_id") or 0) != 0 and _is_lll_plus_detected():
                     self._send_json(200, {"ok": True, "ext_spool": cur, "held_by_lll": True})
                 else:
-                    st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0), "updated_at": time.time() if sid > 0 else 0}
+                    st = {"spool_id": sid, "prev_spool_id": int(cur.get("spool_id") or 0) if sid == 0 else 0, "brand": str(body.get("brand") or ""), "type": str(body.get("type") or ""), "name": str(body.get("name") or ""), "color": str(body.get("color") or ""), "rem_g": float(body.get("rem_g") or 0), "updated_at": time.time() if sid != 0 else 0}
                     _save_ext_spool(st)
                     self._send_json(200, {"ok": True, "ext_spool": st})
             elif p == "/api/settings":
@@ -1509,6 +1516,51 @@ def _fetch_enriched_spools(cfg):
     return out
 
 EXT_SPOOL_FILE = "/usr/data/printer_data/database/ext_spool_state.json"
+def _load_cfs_box_slots():
+    import sqlite3
+    dbp = "/usr/data/printer_data/database/nexusp-sql.db"
+    if not os.path.exists(dbp):
+        return []
+    try:
+        con = sqlite3.connect(dbp, timeout=2.0)
+        row = con.execute("SELECT value FROM namespace_store WHERE namespace='color_box' AND key='box_info'").fetchone()
+        con.close()
+        if not row or not row[0]:
+            return []
+        raw = json.loads(row[0])
+        lst = ((raw.get("T1") or {}).get("list")) or []
+        letters = ["1A", "1B", "1C", "1D"]
+        out = []
+        for idx, item in enumerate(lst[:4]):
+            lbl = letters[idx]
+            en = int(item.get("enable") or 0) == 1
+            t = str(item.get("type") or "").strip().upper()
+            has_mat = en and t not in ("", "NONE", "-1")
+            c_int = int(item.get("color") or 0)
+            c_hex = f"#{c_int & 0xFFFFFF:06x}" if has_mat else "#64748b"
+            pct = float(item.get("percent") or 0)
+            rem_g = round((pct / 100.0) * 1000.0) if (has_mat and pct > 0) else 0
+            tlen = float(item.get("total_len") or 330)
+            used_len = round(((100.0 - pct) / 100.0) * tlen) if (has_mat and tlen > 0) else 0
+            out.append({
+                "slot": lbl, "display_label": "Channel " + lbl, "is_holder": False, "box_id": 1,
+                "material_index": idx, "state": 1 if has_mat else 0,
+                "status": "Ready" if has_mat else "Empty",
+                "present": False, "selected": False,
+                "rfid": str(item.get("vender") or ""),
+                "spool_id": 0, "remaining_weight": rem_g,
+                "type": t if has_mat else "Empty",
+                "name": str(item.get("name") or "") if has_mat else "",
+                "vendor": str(item.get("brand") or "") if has_mat else "",
+                "manufacturer": str(item.get("brand") or "") if has_mat else "",
+                "material_db_id": str(item.get("material_id") or "") if has_mat else "",
+                "color": c_hex, "temp_min": 0, "temp_max": 0,
+                "used_material_length": used_len, "raw": item
+            })
+        return out
+    except Exception:
+        return []
+
 def _load_ext_spool():
     try:
         if os.path.exists(EXT_SPOOL_FILE):
@@ -1654,7 +1706,7 @@ EXT_SPOOL_TIMEOUT = 25.0
 def _check_ext_spool_expiry(lll_det, lll_off_since):
     st = _load_ext_spool()
     sid = int(st.get("spool_id") or 0)
-    if sid <= 0:
+    if sid == 0:
         return
     if lll_det:
         if float(st.get("updated_at") or 0) != 0:
