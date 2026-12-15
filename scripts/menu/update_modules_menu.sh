@@ -331,6 +331,47 @@ install_single_module_update() {
   fi
 }
 
+# Vergleicht installierte Dateien auf dem Drucker direkt mit den Repo-Dateien
+scan_installed_vs_repo() {
+  mkdir -p "${HS_CONFIG_FOLDER}"
+  touch "$PENDING_UPDATES_FILE"
+  local found=0
+
+  check_diff_file() {
+    local mod="$1" src="$2" dst="$3"
+    if [ -f "$src" ] && [ -f "$dst" ] && ! cmp -s "$src" "$dst" 2>/dev/null; then
+      grep -qx "$mod" "$PENDING_UPDATES_FILE" 2>/dev/null || echo "$mod" >> "$PENDING_UPDATES_FILE"
+      found=$((found + 1))
+    fi
+  }
+
+  if is_module_installed "cfs_material_editor"; then
+    check_diff_file "cfs_material_editor" "$CFS_MAT_EDITOR_SOURCE_FOLDER/server.py" "$CFS_MAT_EDITOR_DEST_FOLDER/server.py"
+    check_diff_file "cfs_material_editor" "$CFS_MAT_EDITOR_SOURCE_FOLDER/index.html" "$CFS_MAT_EDITOR_DEST_FOLDER/index.html"
+    check_diff_file "cfs_material_editor" "$CFS_MAT_EDITOR_SOURCE_FOLDER/i18n.js" "$CFS_MAT_EDITOR_DEST_FOLDER/i18n.js"
+  fi
+
+  if is_module_installed "cfs_mainsail"; then
+    check_diff_file "cfs_mainsail" "$CFS_WEB_UI_SOURCE_PY" "${KLIPPY_EXTRAS}/cfs_material_db.py"
+    [ -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" ] && check_diff_file "cfs_mainsail" "$CFS_WEB_UI_JS" "${MAINSAIL_FOLDER}/k1c-cfs-panel.js"
+    [ -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" ] && check_diff_file "cfs_mainsail" "$CFS_WEB_UI_JS" "${FLUIDD_FOLDER}/k1c-cfs-panel.js"
+  fi
+
+  if is_module_installed "lll_nexusp_guard"; then
+    check_diff_file "lll_nexusp_guard" "${HS_FILES}/cfs-lll-plus-safety/cfs_lll_safety.cfg" "${HS_CONFIG_FOLDER}/cfs_lll_safety.cfg"
+    check_diff_file "lll_nexusp_guard" "${HS_FILES}/macros/lll-plus-nexusp-switch.cfg" "${HS_CONFIG_FOLDER}/lll-plus-nexusp-switch.cfg"
+  fi
+
+  is_module_installed "restore_input_shapers" && check_diff_file "restore_input_shapers" "$RESTORE_SHAPERS_URL" "$SHAPER_DEFS_FILE"
+  is_module_installed "extended_gcode_params" && check_diff_file "extended_gcode_params" "$EXTENDED_GCODE_PARAMS_URL" "$EXTENDED_GCODE_PARAMS_FILE"
+  is_module_installed "fans_control_macros" && check_diff_file "fans_control_macros" "$FAN_CONTROLS_URL" "$FAN_CONTROLS_FILE"
+  is_module_installed "m600_support" && check_diff_file "m600_support" "$M600_SUPPORT_URL" "$M600_SUPPORT_FILE"
+  is_module_installed "camera_settings_control" && check_diff_file "camera_settings_control" "$CAMERA_SETTINGS_K1_2025_URL" "$CAMERA_SETTINGS_FILE"
+  is_module_installed "gcode_shell_command" && check_diff_file "gcode_shell_command" "$KLIPPER_SHELL_URL" "$KLIPPER_SHELL_FILE"
+
+  echo "$found"
+}
+
 function update_modules_menu() {
   while true; do
     clear
@@ -371,14 +412,22 @@ function update_modules_menu() {
     hr
     inner_line
     hr
+    bottom_menu_option 'r' 'Re-scan installed files vs. repo' "${cyan}"
     bottom_menu_option 'b' 'Back to [Main Menu]' "${yellow}"
     bottom_menu_option 'q' 'Exit' "${darkred}"
     hr
     version_line "$(get_script_version)"
     bottom_line
 
-    read -p " ${white}Select module number to update (or b/q): ${yellow}" mod_opt
+    read -p " ${white}Select module number to update (or r/b/q): ${yellow}" mod_opt
     case "${mod_opt}" in
+      R|r)
+        echo -e "\n ${cyan}Scanning installed module files against repository...${white}"
+        found_cnt=$(scan_installed_vs_repo)
+        ok_msg "Scan completed! Found ${found_cnt} file difference(s)."
+        sleep 1
+        continue
+        ;;
       B|b)
         clear
         return 0
