@@ -2036,6 +2036,9 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
   }
 
   function poll() {
+    // Background tabs do not poll: every request costs the printer's CPU
+    // (Moonraker at 80 % during prints, FS2831 when Klipper starves).
+    if (document.hidden) return;
     pollHolderSensors();
     if (latestConnected) requestBoxsInfo();
     else connectWs();
@@ -2200,6 +2203,7 @@ var SVG_L={de:["Frequenz (Hz)","Resonanzspektrum"],fr:["Fréquence (Hz)","Spectr
   let cfsIsMoving = false;
 
   function pollCfsCStatus() {
+    if (document.hidden) return;   // background tab: no polling
     const urlDb = "/nexusp-api/server/database/item?namespace=color_box&key=box_info";
     const urlKlipper = "/printer/objects/query?idle_timeout";
 
@@ -2306,7 +2310,10 @@ document.addEventListener("click", function(e) {
   }
 }, true);
 
-if (!window.__cfsAutoMapPoller) {
+// Disabled: polled gcode_macro _CFS_MAP_STATE every 1.2 s, a macro that no
+// installed config defines (Map & Print auto-open uses the print-start
+// interceptors instead). About 50 useless Klipper queries per minute per tab.
+if (false && !window.__cfsAutoMapPoller) {
   window.__cfsAutoMapPoller = setInterval(async function() {
     try {
       if (document.getElementById("cfs-map-print-modal")) return;
@@ -2586,6 +2593,7 @@ if (!window.__cfsHttpStartInterceptor) {
   let lang = "en";
   const norm = r => { const b = String(r||"").trim().toLowerCase().split(/[-_]/).shift(); return MAP[b] ? b : ""; };
   async function checkLang() {
+    if (document.hidden) return;   // background tab: no polling
     const isFluidd = /4408/.test(location.port) || /fluidd/i.test(document.title);
     const urls = isFluidd
       ? ["/server/database/item?namespace=fluidd"]

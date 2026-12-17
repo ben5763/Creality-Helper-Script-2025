@@ -372,6 +372,8 @@ window.openMapAndPrintModal = async function(prefillPath = "", fromAutoTrigger =
   window.__cfsOrcaGatePoller = true;
   setInterval(async function(){
     try {
+      // Background tab: wait, the pending print stays queued until the tab is shown.
+      if (document.hidden) return;
       if (document.getElementById("cfs-map-print-modal")) return;
       // /cfs-gate/* is served by the material editor (port 8088), not by Mainsail.
       const gateBase = window.location.protocol + "//" + window.location.hostname + ":8088";
