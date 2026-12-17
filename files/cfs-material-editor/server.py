@@ -261,18 +261,77 @@ def _sanitize_gcode_file(src_path, dst_path):
         pass
     return changed
 
+_EXCL_LINE_PAT = _re.compile(rb'^EXCLUDE_OBJECT[^\r\n]*', _re.M)
+_ASCII_SEEN_FILE = "/usr/data/printer_data/database/cfs_ascii_watch_seen.json"
+
+def _gcode_needs_sanitize(path):
+    # Read-only check, in 1 MB blocks with a C-level regex: the old watcher copied
+    # every G-code file line by line in Python (1 GB+ of reads and writes after each
+    # start), which saturated the CPU during prints (print_stall, MCU CRC errors).
+    try:
+        with open(path, "rb") as f:
+            carry = b""
+            while True:
+                block = f.read(1 << 20)
+                if not block:
+                    break
+                data = carry + block
+                cut = data.rfind(b"\n") + 1
+                carry = data[cut:]
+                for m in _EXCL_LINE_PAT.finditer(data, 0, cut):
+                    line = m.group(0).decode("utf-8", errors="replace")
+                    if _EXCL_PAT.sub(lambda mm: mm.group(1) + _sanitize_obj_ascii(mm.group(2)), line) != line:
+                        return True
+            if carry.startswith(b"EXCLUDE_OBJECT"):
+                line = carry.decode("utf-8", errors="replace")
+                if _EXCL_PAT.sub(lambda mm: mm.group(1) + _sanitize_obj_ascii(mm.group(2)), line) != line:
+                    return True
+    except Exception:
+        return False
+    return False
+
 def _start_gcode_ascii_watcher():
     import threading, time, gc
+    def _load_seen():
+        try:
+            with open(_ASCII_SEEN_FILE, "r", encoding="utf-8") as f:
+                return {k: tuple(v) for k, v in json.load(f).items()}
+        except Exception:
+            return {}
+    def _save_seen(seen):
+        try:
+            tmp = _ASCII_SEEN_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({k: list(v) for k, v in seen.items()}, f)
+            os.replace(tmp, _ASCII_SEEN_FILE)
+        except Exception:
+            pass
     def _loop():
-        seen = {}
+        # Lowest CPU priority for this thread: Klipper must always come first.
+        try:
+            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 19)
+        except Exception:
+            pass
         gdir = "/usr/data/printer_data/gcodes"
+        # Files already checked are remembered across restarts.
+        seen = _load_seen()
+        # Leftovers of an interrupted rewrite.
+        try:
+            for fn in os.listdir(gdir):
+                if fn.endswith(".tmp_ascii"):
+                    os.remove(os.path.join(gdir, fn))
+        except Exception:
+            pass
         while True:
             try:
                 if os.path.isdir(gdir):
+                    changed = False
+                    present = set()
                     for fn in os.listdir(gdir):
                         if not fn.lower().endswith((".gcode", ".gco", ".g")) or fn.endswith(".tmp_ascii"):
                             continue
                         fp = os.path.join(gdir, fn)
+                        present.add(fp)
                         try:
                             st = os.stat(fp)
                         except Exception:
@@ -280,18 +339,28 @@ def _start_gcode_ascii_watcher():
                         sig = (st.st_mtime_ns, st.st_size)
                         if seen.get(fp) == sig:
                             continue
-                        tmp = fp + ".tmp_ascii"
-                        if _sanitize_gcode_file(fp, tmp):
-                            os.replace(tmp, fp)
-                            st = os.stat(fp)
-                            sig = (st.st_mtime_ns, st.st_size)
-                        elif os.path.exists(tmp):
-                            os.remove(tmp)
+                        # A file still being uploaded keeps changing: wait until stable.
+                        if time.time() - st.st_mtime < 3.0:
+                            continue
+                        if _gcode_needs_sanitize(fp):
+                            tmp = fp + ".tmp_ascii"
+                            if _sanitize_gcode_file(fp, tmp):
+                                os.replace(tmp, fp)
+                                st = os.stat(fp)
+                                sig = (st.st_mtime_ns, st.st_size)
+                            elif os.path.exists(tmp):
+                                os.remove(tmp)
                         seen[fp] = sig
+                        changed = True
                         gc.collect()
+                    for fp in [k for k in seen if k not in present]:
+                        del seen[fp]
+                        changed = True
+                    if changed:
+                        _save_seen(seen)
             except Exception:
                 pass
-            time.sleep(2.0)
+            time.sleep(5.0)
     t = threading.Thread(target=_loop, daemon=True)
     t.start()
 
