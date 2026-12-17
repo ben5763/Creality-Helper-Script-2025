@@ -5,6 +5,80 @@ All credits are to hmsghostship/creality-helper-script-2025 and codebrained/crea
 
 ***********************************************************************************************************
 
+## Changes in this fork
+
+Compared to [hmsGhostship/Creality-Helper-Script-2025](https://github.com/hmsGhostship/Creality-Helper-Script-2025) v1.1.0 (commit `bfbde93`). Tested on a K1 Max 2025 with CFS-C, DXC toolhead sensor and FLY-LLL Plus, firmware 1.1.0.27.
+
+**1. Spool Holder could not be saved from the CFS panel**
+- Problem: saving the Spool Holder failed and the entry was lost; a manual entry was also wiped a few seconds later; the "Map & Print" button opened the wrong dialog.
+- Cause: a variable was used before it was declared; the external-spool timer reset entries that had no Spoolman ID.
+- Fix: save inside the try block, keep manual entries, open the Map & Print dialog. File: `files/cfs_mainsail/static/k1c-cfs-panel.js`.
+
+**2. Missing "Map & Print" translation**
+- Problem/cause: the `map_print` label was missing, so the raw key was shown.
+- Fix: label added for en/de/fr/es/it/nl. File: `files/cfs_mainsail/static/k1c-cfs-i18n.js`.
+
+**3. FR0122 when printing from the external spool (FLY-LLL Plus)**
+- Problem: an external spool print stopped with FR0122.
+- Cause: the slicer start G-code sends `BOX_ENABLE_CFS_PRINT ENABLE=1`, so the firmware tried to use the CFS-C.
+- Fix: send `BOX_ENABLE_CFS_PRINT ENABLE=0` after the boot lock and in `NEXUSP_OFF_EXTERNAL_SPOOL`. Files: `files/macros/lll-plus-nexusp-switch.cfg` (+ copy in `files/cfs-lll-plus-safety/`).
+
+**4. Menu 8 (module updates) exited silently**
+- Problem: picking a module and answering y closed the script without installing anything.
+- Cause: with `set -e`, `backup_user_configs` returned the status of its last `[ -f ]` test (1 when the file is missing).
+- Fix: `return 0` at the end of the function. File: `scripts/menu/update_modules_menu.sh`.
+
+**5. "Unable to open config file" after installing a module**
+- Problem: Klipper refused to start after a module install.
+- Cause: root's umask on the printer is 0077, so new files were created with mode 600; Klipper runs as user `creality` and could not read them.
+- Fix: `umask 022` at the start of `helper.sh`.
+
+**6. Map & Print mapping was overridden by the slicer**
+- Problem: the slot chosen in Map & Print was replaced by the slicer's `BOX_MODIFY_TN` line.
+- Cause: the lock was cleared by `ENABLE=1`, and it compared `T0` (slicer) with `T1A` (Map & Print) as different tools.
+- Fix: clear the lock only on `ENABLE=0` or at print end; compare both notations as the same tool (T0 = T1A, T5 = T2B). Now in `files/cfs_mainsail/klipper/cfs_print_guard.cfg` (see 12).
+
+**7. Every loaded CFS slot was read-only in the panel**
+- Problem: the pencil became an eye on every slot holding a spool, RFID or not.
+- Cause: the `rfid` field holds the material code, set on any manual spool too.
+- Fix: a slot is read-only only when the box data shows a real RFID tag (not editable or vendor set, and a length read). File: `k1c-cfs-panel.js`.
+
+**8. Map & Print auto-open ("Open on Print") did not work**
+- Problem: the dialog never opened, or only every other print; "Only on Mismatch" behaved like "Off"; the setting was not kept.
+- Cause: the CFS check used firmware commands the K1 Max 2025 lacks; a bypass flag stuck; relative `/cfs-gate` URLs hit Mainsail instead of the editor on port 8088; the server stored on/off only.
+- Fix: read the CFS-C state from Klipper; drop the bypass flag; call port 8088; store the 3-way mode on the server. Files: `k1c-cfs-panel.js`, `files/cfs-material-editor/server.py`.
+
+**9. No runout pause in external spool mode**
+- Problem: the FLY-LLL Plus sensor stayed disabled after switching to the external spool.
+- Fix: `SET_FILAMENT_SENSOR SENSOR=lll_plus_sensor ENABLE=1` when switching. File: `files/macros/lll-plus-nexusp-switch.cfg`.
+
+**10. Map & Print without a source in external spool mode**
+- Problem: with nexusp paused, Map & Print only listed empty CFS slots, and "Apply & Print" threw a ReferenceError.
+- Cause: no external spool entry existed, and an undefined variable was used.
+- Fix: offer the Spool Holder ("EXT") as the only source; the server returns no CFS slots while paused. Files: `files/cfs_mainsail/static/k1c-cfs-map.js`, `server.py`.
+
+**11. Menu 8 re-scan missed some changes**
+- Problem: changes to the Map & Print dialog or the translations were never offered as updates.
+- Cause: the re-scan compared only `k1c-cfs-panel.js`, and only for Mainsail.
+- Fix: compare panel, map and i18n files for Mainsail and Fluidd. File: `update_modules_menu.sh`.
+
+**12. External spool without the FLY-LLL Plus**
+- Problem: without a FLY-LLL Plus, a hand-fed external spool could not be chosen. The FR0122 fix and the mapping lock existed only in the LLL module.
+- Cause: Klipper allows only one override per command, and the overrides lived in `cfs_lll_safety.cfg`.
+- Fix: new shared `cfs_print_guard.cfg`, installed with the panel or the LLL module. It keeps the CFS-C off for a Map & Print "EXT" print and releases at print end. Map & Print always offers EXT (all filaments, no mix). Files: `cfs_print_guard.cfg`, `cfs_lll_safety.cfg`, `k1c-cfs-map.js`, `scripts/cfs_mainsail.sh`, install/remove menus, `options_profile_backup.sh`, `update_modules_menu.sh`.
+
+**13. Spool Holder card greyed out without the FLY-LLL Plus**
+- Problem: the card was greyed and could not be edited; a CFS-C retract with an external filament in the head gave FR0122.
+- Cause: Klipper returns a missing object as an empty `{}`, so the panel saw the LLL Plus as installed and empty.
+- Fix: test a field, not the key. The holder is in use when the head sensor detects filament and no CFS slot is loaded; CFS feed/retract are then blocked. The retract message no longer mentions the LLL Plus. Files: `k1c-cfs-panel.js`, `k1c-cfs-map.js`.
+
+**14. Printer screen did not follow the Spool Holder material**
+- Problem: the material set in the panel never appeared on the printer screen.
+- Cause: it was stored in the browser only. While the LLL module stops nexusp, the screen app (`vectorp`, port 9999 → 8443) drops material edits.
+- Fix: also send `modifyMaterial` for the holder (box 0); resend until the printer reports it (every 15 s, for up to 24 h). File: `k1c-cfs-panel.js`.
+
+***********************************************************************************************************
+
 
 
 # Creality Helper Script - 2025 (CFS-C & K1_2025)
