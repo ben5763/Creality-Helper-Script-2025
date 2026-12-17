@@ -1,3 +1,12 @@
+
+THIS REPO IS FOR PERSONNAL USE (TESTS ANS DEBUG) - You can use it but at your own risk.
+
+All credits are to hmsghostship/creality-helper-script-2025 and codebrained/creality-helper-script-2025
+
+***********************************************************************************************************
+
+
+
 # Creality Helper Script - 2025 (CFS-C & K1_2025)
 
 This repository provides custom enhancements, multi-material integration, calibration tools, and low-RAM system optimizations for **Creality K1 (2025 Series)** printers (both **`K1_2025_CFS-C`** and standard **`K1_2025`** non-CFS models).
