@@ -1,7 +1,7 @@
 
 THIS REPO IS FOR PERSONNAL USE (TESTS ANS DEBUG) - You can use it but at your own risk.
 
-All credits are to be given to hmsghostship/creality-helper-script-2025 / codebrained/creality-helper-script-2025 / and Gilouz of course !!
+All credits are to be given to hmsghostship/creality-helper-script-2025 / codebrained/creality-helper-script-2025 / and  Copyright © Cyril Guislain (Guilouz)  of course !!
 
 ***********************************************************************************************************
 
