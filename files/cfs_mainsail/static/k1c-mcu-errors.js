@@ -18,26 +18,38 @@
   var RATE_WINDOW_MS = 5 * 60 * 1000;
   var RED_PER_MIN = 20;      // invalid bytes per minute (about 4 bad packets)
 
-  var fr = /^fr/i.test(navigator.language || "");
-  var T = fr ? {
-    label: "Erreurs liaison",
-    invalid: "octets invalides",
-    retrans: "renvoyés",
-    perMin: "/min",
-    before: "Avant le dernier redémarrage",
-    tip: "Octets rejetés par Klipper sur la liaison avec cette carte (somme de contrôle fausse). " +
-         "Une liaison saine reste à 0. Environ 5 octets par paquet abîmé. " +
-         "Remis à 0 à chaque redémarrage de Klipper (donc à chaque fin d'impression)."
-  } : {
-    label: "Link errors",
-    invalid: "invalid bytes",
-    retrans: "retransmitted",
-    perMin: "/min",
-    before: "Before the last restart",
-    tip: "Bytes Klipper rejected on the link to this MCU (bad checksum). " +
-         "A healthy link stays at 0. About 5 bytes per bad packet. " +
-         "Reset on every Klipper restart (so at every print end)."
+  // Same language as Mainsail, read by k1c-cfs-i18n.js (falls back to English).
+  var L = {
+    en: { label: "Link errors", invalid: "invalid bytes", retrans: "retransmitted",
+          before: "Before the last restart",
+          tip: "Bytes Klipper rejected on the link to this MCU (bad checksum). A healthy link stays at 0. " +
+               "About 5 bytes per bad packet. Reset on every Klipper restart (so at every print end)." },
+    de: { label: "Verbindungsfehler", invalid: "ungültige Bytes", retrans: "wiederholt",
+          before: "Vor dem letzten Neustart",
+          tip: "Bytes, die Klipper auf der Verbindung zu diesem MCU verworfen hat (falsche Prüfsumme). Eine gesunde Verbindung bleibt bei 0. " +
+               "Etwa 5 Bytes pro defektem Paket. Wird bei jedem Klipper-Neustart zurückgesetzt (also bei jedem Druckende)." },
+    fr: { label: "Erreurs liaison", invalid: "octets invalides", retrans: "renvoyés",
+          before: "Avant le dernier redémarrage",
+          tip: "Octets rejetés par Klipper sur la liaison avec cette carte (somme de contrôle fausse). Une liaison saine reste à 0. " +
+               "Environ 5 octets par paquet abîmé. Remis à 0 à chaque redémarrage de Klipper (donc à chaque fin d'impression)." },
+    es: { label: "Errores de enlace", invalid: "bytes inválidos", retrans: "reenviados",
+          before: "Antes del último reinicio",
+          tip: "Bytes que Klipper rechazó en el enlace con esta MCU (suma de control errónea). Un enlace sano se queda en 0. " +
+               "Unos 5 bytes por paquete dañado. Se ponen a 0 en cada reinicio de Klipper (es decir, al final de cada impresión)." },
+    it: { label: "Errori di collegamento", invalid: "byte non validi", retrans: "ritrasmessi",
+          before: "Prima dell'ultimo riavvio",
+          tip: "Byte scartati da Klipper sul collegamento con questa MCU (checksum errato). Un collegamento sano resta a 0. " +
+               "Circa 5 byte per pacchetto danneggiato. Azzerati a ogni riavvio di Klipper (quindi a ogni fine stampa)." },
+    nl: { label: "Verbindingsfouten", invalid: "ongeldige bytes", retrans: "opnieuw verzonden",
+          before: "Voor de laatste herstart",
+          tip: "Bytes die Klipper op de verbinding met deze MCU heeft verworpen (foute checksum). Een gezonde verbinding blijft op 0. " +
+               "Ongeveer 5 bytes per beschadigd pakket. Wordt bij elke herstart van Klipper op 0 gezet (dus aan het einde van elke print)." }
   };
+  function tr() {
+    var l = "en";
+    try { if (window.__k1cI18n && window.__k1cI18n.lang) l = window.__k1cI18n.lang() || "en"; } catch (e) { /* ignore */ }
+    return L[l] || L.en;
+  }
 
   var mcuNames = null;       // Klipper object names: "mcu", "mcu nozzle_mcu", ...
   var samples = {};          // name -> [{t, inv}] for the rate
@@ -129,6 +141,7 @@
     var targets = findTargets();
     if (!targets.length) return false;
     var store = loadStore();
+    var T = tr();
     targets.forEach(function (tg) {
       var cur = current[tg.key];
       if (!cur) return;
@@ -136,13 +149,13 @@
       if (!el) {
         el = document.createElement("div");
         el.className = "k1c-mcu-err text-no-wrap";
-        el.title = T.tip;
         tg.body.appendChild(el);
       }
+      el.title = T.tip;
       var rate = ratePerMin(tg.key);
       var color = cur.inv === 0 ? "#4caf50" : (rate !== null && rate >= RED_PER_MIN ? "#f44336" : "#ff9800");
       var text = T.label + ": " + cur.inv + " " + T.invalid + ", " + cur.ret + " " + T.retrans;
-      if (rate !== null && cur.inv > 0) text += " (" + rate.toFixed(1) + T.perMin + ")";
+      if (rate !== null && cur.inv > 0) text += " (" + rate.toFixed(1) + "/min)";
       el.style.color = color;
       if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = text;
       else el.insertBefore(document.createTextNode(text), el.firstChild);
