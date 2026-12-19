@@ -499,6 +499,7 @@ function restore_ota_state(){
           cp -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-i18n.js" "$MAINSAIL_FOLDER/k1c-cfs-i18n.js" 2>/dev/null || true
           cp -f "$HS_FILES/cfs_mainsail/static/k1c-console-filter.js" "$MAINSAIL_FOLDER/k1c-console-filter.js" 2>/dev/null || true
           [ -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-map.js" ] && cp -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-map.js" "$MAINSAIL_FOLDER/k1c-cfs-map.js"
+          [ -f "$HS_FILES/cfs_mainsail/static/k1c-mcu-errors.js" ] && cp -f "$HS_FILES/cfs_mainsail/static/k1c-mcu-errors.js" "$MAINSAIL_FOLDER/k1c-mcu-errors.js"
           grep -q "k1c-cfs-panel.js" "$MAINSAIL_FOLDER/index.html" 2>/dev/null || sed -i 's|</body>|<script src="k1c-cfs-panel.js"></script></body>|' "$MAINSAIL_FOLDER/index.html"
         fi
         if [ "${HAS_CFS_FLUIDD:-0}" = "1" ] && [ -d "$FLUIDD_FOLDER" ] && [ -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-panel.js" ]; then
@@ -506,6 +507,7 @@ function restore_ota_state(){
           cp -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-i18n.js" "$FLUIDD_FOLDER/k1c-cfs-i18n.js" 2>/dev/null || true
           cp -f "$HS_FILES/cfs_mainsail/static/k1c-console-filter.js" "$FLUIDD_FOLDER/k1c-console-filter.js" 2>/dev/null || true
           [ -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-map.js" ] && cp -f "$HS_FILES/cfs_mainsail/static/k1c-cfs-map.js" "$FLUIDD_FOLDER/k1c-cfs-map.js"
+          [ -f "$HS_FILES/cfs_mainsail/static/k1c-mcu-errors.js" ] && cp -f "$HS_FILES/cfs_mainsail/static/k1c-mcu-errors.js" "$FLUIDD_FOLDER/k1c-mcu-errors.js"
           grep -q "k1c-cfs-panel.js" "$FLUIDD_FOLDER/index.html" 2>/dev/null || sed -i 's|</body>|<script src="k1c-cfs-panel.js"></script></body>|' "$FLUIDD_FOLDER/index.html"
         fi
 

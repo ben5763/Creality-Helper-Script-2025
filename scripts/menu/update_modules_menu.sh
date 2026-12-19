@@ -193,6 +193,7 @@ install_single_module_update() {
       [ -f "${HS_CONFIG_FOLDER}/.cfs_addon_mainsail" ] && apply_cfs_to_frontend "mainsail" "$MAINSAIL_FOLDER" || true
       [ -f "${HS_CONFIG_FOLDER}/.cfs_addon_fluidd" ] && apply_cfs_to_frontend "fluidd" "$FLUIDD_FOLDER" || true
       ensure_cfs_print_guard
+      ensure_mcu_errors_macro
       restore_user_configs
       [ -x "${INITD_FOLDER}/S99web_addon_guard" ] && "${INITD_FOLDER}/S99web_addon_guard" restart >/dev/null 2>&1 || true
       need_klipper_restart=1
@@ -377,7 +378,19 @@ scan_installed_vs_repo() {
       for web_js in k1c-cfs-panel.js k1c-cfs-i18n.js k1c-cfs-map.js; do
         check_diff_file "cfs_mainsail" "$(dirname "$CFS_WEB_UI_JS")/${web_js}" "${web_dir}/${web_js}"
       done
+      # Files added later: missing on older installs -> update too.
+      for web_js in k1c-mcu-errors.js; do
+        local src_js="$(dirname "$CFS_WEB_UI_JS")/${web_js}"
+        if [ -f "$src_js" ] && { [ ! -f "${web_dir}/${web_js}" ] || ! cmp -s "$src_js" "${web_dir}/${web_js}"; }; then
+          grep -qx "cfs_mainsail" "$PENDING_UPDATES_FILE" 2>/dev/null || echo "cfs_mainsail" >> "$PENDING_UPDATES_FILE"
+          found=$((found + 1))
+        fi
+      done
     done
+    if [ -f "$MCU_ERRORS_SRC" ] && { [ ! -f "${HS_CONFIG_FOLDER}/${MCU_ERRORS_NAME}" ] || ! cmp -s "$MCU_ERRORS_SRC" "${HS_CONFIG_FOLDER}/${MCU_ERRORS_NAME}"; }; then
+      grep -qx "cfs_mainsail" "$PENDING_UPDATES_FILE" 2>/dev/null || echo "cfs_mainsail" >> "$PENDING_UPDATES_FILE"
+      found=$((found + 1))
+    fi
     check_print_guard "cfs_mainsail"
   fi
 

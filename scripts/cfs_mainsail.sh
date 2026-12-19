@@ -49,6 +49,31 @@ remove_cfs_print_guard_if_unused() {
   return 0
 }
 
+# MCU_ERRORS macro (link error counters of every MCU), installed with the panel.
+MCU_ERRORS_SRC="/usr/data/helper-script/files/cfs_mainsail/klipper/mcu_errors.cfg"
+MCU_ERRORS_NAME="mcu_errors.cfg"
+
+ensure_mcu_errors_macro() {
+  [ -f "$MCU_ERRORS_SRC" ] || return 0
+  mkdir -p "$HS_CONFIG_FOLDER"
+  cp -f "$MCU_ERRORS_SRC" "${HS_CONFIG_FOLDER}/${MCU_ERRORS_NAME}"
+  chmod 644 "${HS_CONFIG_FOLDER}/${MCU_ERRORS_NAME}"
+  if [ -f "$PRINTER_CFG" ] && ! grep -q "^\[include Helper-Script/${MCU_ERRORS_NAME}\]" "$PRINTER_CFG"; then
+    if grep -q "^[[:space:]]*#[[:space:]]*CreateDate:" "$PRINTER_CFG"; then
+      sed -i "/^[[:space:]]*#[[:space:]]*CreateDate:.*/a [include Helper-Script/${MCU_ERRORS_NAME}]" "$PRINTER_CFG"
+    else
+      sed -i "1a [include Helper-Script/${MCU_ERRORS_NAME}]" "$PRINTER_CFG"
+    fi
+  fi
+  return 0
+}
+
+remove_mcu_errors_macro() {
+  rm -f "${HS_CONFIG_FOLDER}/${MCU_ERRORS_NAME}"
+  [ -f "$PRINTER_CFG" ] && sed -i "/^\[include Helper-Script\/mcu_errors\.cfg\]/d" "$PRINTER_CFG"
+  return 0
+}
+
 apply_cfs_to_frontend() {
   local FRONTEND="$1"
   local TARGET_DIR="$2"
@@ -64,6 +89,7 @@ apply_cfs_to_frontend() {
       fi
     done
     [ -f "$(dirname "$CFS_WEB_UI_JS")/k1c-cfs-map.js" ] && cp -f "$(dirname "$CFS_WEB_UI_JS")/k1c-cfs-map.js" "${TARGET_DIR}/k1c-cfs-map.js" && chmod 644 "${TARGET_DIR}/k1c-cfs-map.js"
+    [ -f "$(dirname "$CFS_WEB_UI_JS")/k1c-mcu-errors.js" ] && cp -f "$(dirname "$CFS_WEB_UI_JS")/k1c-mcu-errors.js" "${TARGET_DIR}/k1c-mcu-errors.js" && chmod 644 "${TARGET_DIR}/k1c-mcu-errors.js"
 
     sed -i '/<!-- K1C_CFS_INJECT_START -->/,/<!-- K1C_CFS_INJECT_END -->/d' "${TARGET_DIR}/index.html"
     local LOADER_BLOCK='<!-- K1C_CFS_INJECT_START -->\n<script>\nwindow.K1C_CFS_WS_URL = "ws://" + window.location.hostname + ":9999";\nif (!window.__k1c_cfs_loader_loaded) {\n  window.__k1c_cfs_loader_loaded = true;\n  const script = document.createElement("script");\n  ["/k1c-cfs-i18n.js","/k1c-cfs-panel.js"].forEach(function(u){var s=document.createElement("script");s.src=u+"?ts="+Date.now();document.head.appendChild(s);});\n  document.head.appendChild(script);\n}\n</script>\n<!-- K1C_CFS_INJECT_END -->'
@@ -139,6 +165,7 @@ install_cfs_integration() {
           fi
         fi
         ensure_cfs_print_guard
+        ensure_mcu_errors_macro
 
         mkdir -p /usr/apps/etc/init.d
         cat << 'EOF' > /usr/apps/etc/init.d/S99web_addon_guard
@@ -224,7 +251,7 @@ remove_cfs_integration() {
     if [ -f "${MAINSAIL_FOLDER}/index.html" ]; then
       sed -i '/<!-- K1C_CFS_INJECT_START -->/,/<!-- K1C_CFS_INJECT_END -->/d' "${MAINSAIL_FOLDER}/index.html"
     fi
-    rm -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" "${MAINSAIL_FOLDER}/k1c-cfs-map.js"
+    rm -f "${MAINSAIL_FOLDER}/k1c-cfs-panel.js" "${MAINSAIL_FOLDER}/k1c-cfs-map.js" "${MAINSAIL_FOLDER}/k1c-mcu-errors.js"
     [ ! -f "${MAINSAIL_FOLDER}/k1c-console-filter.js" ] && rm -f "${MAINSAIL_FOLDER}/k1c-cfs-i18n.js"
     rm -f "${HS_CONFIG_FOLDER}/.cfs_addon_mainsail"
     echo -e "Info: Removed CFS-C Addon from Mainsail."
@@ -234,7 +261,7 @@ remove_cfs_integration() {
     if [ -f "${FLUIDD_FOLDER}/index.html" ]; then
       sed -i '/<!-- K1C_CFS_INJECT_START -->/,/<!-- K1C_CFS_INJECT_END -->/d' "${FLUIDD_FOLDER}/index.html"
     fi
-    rm -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" "${FLUIDD_FOLDER}/k1c-cfs-map.js"
+    rm -f "${FLUIDD_FOLDER}/k1c-cfs-panel.js" "${FLUIDD_FOLDER}/k1c-cfs-map.js" "${FLUIDD_FOLDER}/k1c-mcu-errors.js"
     [ ! -f "${FLUIDD_FOLDER}/k1c-console-filter.js" ] && rm -f "${FLUIDD_FOLDER}/k1c-cfs-i18n.js"
     rm -f "${HS_CONFIG_FOLDER}/.cfs_addon_fluidd"
     echo -e "Info: Removed CFS-C Addon from Fluidd."
@@ -248,6 +275,7 @@ remove_cfs_integration() {
     rm -f "${KLIPPY_EXTRAS}/cfs_material_db.py"
     [ -f "${PRINTER_CFG}" ] && sed -i "/^\[cfs_material_db\]$/d" "${PRINTER_CFG}"
     remove_cfs_print_guard_if_unused
+    remove_mcu_errors_macro
     echo -e "Info: Removed shared Klipper CFS-C backend files."
   else
     echo -e "Info: Keeping shared Klipper backend active for the remaining web interface."

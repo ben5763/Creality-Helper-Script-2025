@@ -7,7 +7,7 @@ heal_target() {
   local dir="$1" marker="$2"
   [ -d "$dir" ] && [ -f "$dir/index.html" ] && [ -f "$CFG_DIR/$marker" ] || return 0
   if ! grep -q "K1C_CFS_INJECT_START" "$dir/index.html" 2>/dev/null; then
-    for f in k1c-cfs-i18n.js k1c-cfs-panel.js; do
+    for f in k1c-cfs-i18n.js k1c-cfs-panel.js k1c-cfs-map.js k1c-mcu-errors.js; do
       [ -f "$SRC_DIR/$f" ] && cp -f "$SRC_DIR/$f" "$dir/$f" && chmod 644 "$dir/$f"
     done
     if [ -f "/usr/data/mainsail/k1c-console-filter.js" ] || [ -f "$SRC_DIR/k1c-console-filter.js" ]; then

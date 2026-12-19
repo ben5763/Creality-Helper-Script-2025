@@ -2301,6 +2301,8 @@ window.__isCfsNexusActive = async function() {
   }
 };
 var _ms=document.createElement("script");_ms.src="k1c-cfs-map.js?v="+Date.now();document.head.appendChild(_ms);
+// MCU link error counters in the System Loads panel (Machine page).
+var _me=document.createElement("script");_me.src="k1c-mcu-errors.js?v="+Date.now();document.head.appendChild(_me);
 document.addEventListener("click", function(e) {
   var btn = e.target && e.target.closest ? e.target.closest("button") : null;
   if (btn && /Map\s*&\s*Print/i.test(btn.textContent || "")) {
